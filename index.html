@@ -900,7 +900,7 @@
         html body #productModal.modal-overlay {
             z-index: 90 !important; background: #f4f1ee !important; backdrop-filter: none !important;
             align-items: flex-start !important; justify-content: flex-start !important; flex-direction: column !important;
-            top: var(--pm-top, 76px) !important; inset: var(--pm-top, 76px) 0 0 0 !important; padding: 0 !important;
+            top: var(--pm-top, 76px) !important; inset: var(--pm-top, 76px) 0 0 var(--pm-left, 0px) !important; padding: 0 !important;
             overflow-y: auto !important; -webkit-overflow-scrolling: touch;
         }
         html body #productModal .pm-backbar { width: calc(100% - 32px); max-width: 1100px; margin: 0 auto; padding: 14px 0 0; box-sizing: border-box; flex-shrink: 0; }
@@ -910,7 +910,7 @@
             margin: 14px auto 40px !important; border-radius: 16px !important; box-shadow: 0 2px 14px rgba(0,0,0,.08) !important; animation: none !important;
         }
         @media (max-width: 700px) {
-            html body #productModal.modal-overlay { bottom: 0 !important; }
+            html body #productModal.modal-overlay { bottom: 0 !important; left: 0 !important; }
             html body #productModal .modal-content { width: calc(100% - 20px) !important; margin: 10px auto 90px !important; border-radius: 14px !important; padding-bottom: 0 !important; }
             html body #productModal .modal-content > div { border-radius: 14px !important; }
             html body #productModal .modal-content > div > div:first-child { border-radius: 14px 14px 0 0 !important; }
@@ -2558,7 +2558,18 @@
 </script>
 <script>
 (function(){
-  function setTop(){ var h=document.querySelector('.golem-header'); if(h){ document.documentElement.style.setProperty('--pm-top', Math.round(h.getBoundingClientRect().bottom)+'px'); } }
+  function setTop(){
+    var h=document.querySelector('.golem-header'), c=document.querySelector('.wg-content'), root=document.documentElement;
+    if(h) root.style.setProperty('--pm-top', Math.round(h.getBoundingClientRect().bottom)+'px');
+    // desktop: leave the category list visible, open the product to its right
+    var left = (c && window.innerWidth>768) ? Math.max(0, Math.round(c.getBoundingClientRect().left)) : 0;
+    root.style.setProperty('--pm-left', left+'px');
+  }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.wg-sidebar .filter-btn');
+    var m=document.getElementById('productModal');
+    if(b&&m&&m.style.display!=='none'&&typeof window.closeProductModal==='function') window.closeProductModal();
+  },true);
   function wrap(){
     if(typeof window.openProductModal!=='function'||window.openProductModal.__pm) return;
     var o=window.openProductModal;
