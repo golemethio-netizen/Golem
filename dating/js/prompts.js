@@ -68,7 +68,7 @@
     window.openModal = async function (row) {
       var out = await orig.apply(this, arguments);
       try {
-        var root = document.getElementById("modalRoot"), bio = root && root.querySelector(".bio");
+        var root = document.getElementById("profileRoot") || document.getElementById("modalRoot"), bio = root && root.querySelector(".bio");
         if (bio && row && !root.querySelector(".wg-prompts")) bio.insertAdjacentHTML("afterend", promptsHtml(row.prompts));
       } catch (e) {}
       return out;
