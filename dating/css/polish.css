@@ -213,3 +213,18 @@ body:has(.wg-install) .wg-install-pill, body:has(.wg-instprog) .wg-install-pill 
 .wg-tips strong { display: block; color: #2a1033; }
 .wg-tips p { margin: 2px 0 0; color: #5d4a57; font-size: .88rem; line-height: 1.45; }
 @media (min-width: 900px) { .wg-tips ul { grid-template-columns: 1fr 1fr; gap: 14px 22px; } }
+
+/* Profile view opens inside the content area (not a popup) */
+body.profile-open .app-shell > main > *:not(#profileRoot){display:none!important}
+#profileRoot:empty{display:none}
+.profile-page{width:100%;animation:fadeIn .2s ease}
+.modal.profile-inline{max-width:none!important;max-height:none!important;overflow:visible;box-shadow:0 2px 14px rgba(0,0,0,.08)!important;animation:none;display:grid;grid-template-columns:minmax(300px,42%) 1fr;align-items:start;border:1px solid var(--line,#e5e7eb)}
+.modal.profile-inline .photo{grid-column:1;grid-row:1;aspect-ratio:3/4;height:auto;max-height:620px;width:100%;border-radius:0}
+.modal.profile-inline .thumb-row{grid-column:1;grid-row:2;padding:12px 16px}
+.modal.profile-inline .body{grid-column:2;grid-row:1 / span 2;padding:26px 30px;position:relative}
+.modal.profile-inline .btn-close{position:static;display:inline-block;width:auto;height:auto;border-radius:999px;padding:7px 16px;margin-bottom:14px;font-size:.9rem;font-weight:700;background:var(--paper,#f4f1ee);color:var(--ink,#222);border:1px solid var(--line,#e5e7eb);cursor:pointer}
+@media(max-width:800px){
+  .modal.profile-inline{display:block}
+  .modal.profile-inline .photo{aspect-ratio:4/3}
+  .modal.profile-inline .body{padding:18px}
+}
