@@ -1584,6 +1584,12 @@
                     Continue with Google
                 </button>
 
+                <!-- Facebook button -->
+                <button type="button" id="facebookSignInBtn" onclick="window.signInWithFacebook()" style="width:100%; display:flex; align-items:center; justify-content:center; gap:10px; padding:11px 16px; margin:-8px 0 18px; background:#fff; border:1.5px solid #e2e8f0; border-radius:10px; font-size:13.5px; font-weight:600; color:#374151; cursor:pointer; font-family:'Poppins',inherit; transition:background 0.2s,box-shadow 0.2s; box-shadow:0 1px 4px rgba(0,0,0,0.06);">
+                    <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#1877F2" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.69.24 2.69.24v2.97h-1.52c-1.49 0-1.96.93-1.96 1.88v2.26h3.33l-.53 3.49h-2.8V24C19.61 23.1 24 18.1 24 12.07z"/></svg>
+                    Continue with Facebook
+                </button>
+
                 <!-- Divider -->
                 <div style="display:flex; align-items:center; gap:10px; margin-bottom:16px;">
                     <div style="flex:1; height:1px; background:#eef0ed;"></div>
@@ -1727,6 +1733,19 @@
     <script src="config.js"></script>
     <script src="script.js"></script>
     <script>
+        window.signInWithFacebook = async function() {
+            const btn = document.getElementById('facebookSignInBtn');
+            const original = btn ? btn.innerHTML : '';
+            if (btn) { btn.disabled = true; btn.style.opacity = '0.7'; btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Redirecting to Facebook...'; }
+            const { error } = await _supabase.auth.signInWithOAuth({
+                provider: 'facebook',
+                options: { scopes: 'email', redirectTo: window.location.origin + '/index.html' }
+            });
+            if (error) {
+                alert('Facebook sign-in failed: ' + error.message);
+                if (btn) { btn.disabled = false; btn.style.opacity = '1'; btn.innerHTML = original; }
+            }
+        };
         window.signInWithGoogle = async function() {
             const btn = document.getElementById('googleSignInBtn');
             if (btn) {
