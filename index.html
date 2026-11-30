@@ -895,6 +895,28 @@
         }
         .jc-desc-area:hover::after { display: none; }
 </style>
+<style>
+        /* ── Product view opens inside the page (not a popup) ── */
+        html body #productModal.modal-overlay {
+            z-index: 90 !important; background: #f4f1ee !important; backdrop-filter: none !important;
+            align-items: flex-start !important; justify-content: flex-start !important; flex-direction: column !important;
+            top: var(--pm-top, 76px) !important; inset: var(--pm-top, 76px) 0 0 0 !important; padding: 0 !important;
+            overflow-y: auto !important; -webkit-overflow-scrolling: touch;
+        }
+        html body #productModal .pm-backbar { width: calc(100% - 32px); max-width: 1100px; margin: 0 auto; padding: 14px 0 0; box-sizing: border-box; flex-shrink: 0; }
+        html body #productModal .pm-backbar button { background: #fff; border: 1px solid #ddd; border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: .9rem; cursor: pointer; color: #222; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+        html body #productModal .modal-content {
+            width: calc(100% - 32px) !important; max-width: 1100px !important; max-height: none !important; overflow: visible !important;
+            margin: 14px auto 40px !important; border-radius: 16px !important; box-shadow: 0 2px 14px rgba(0,0,0,.08) !important; animation: none !important;
+        }
+        @media (max-width: 700px) {
+            html body #productModal.modal-overlay { bottom: 0 !important; }
+            html body #productModal .modal-content { width: calc(100% - 20px) !important; margin: 10px auto 90px !important; border-radius: 14px !important; padding-bottom: 0 !important; }
+            html body #productModal .modal-content > div { border-radius: 14px !important; }
+            html body #productModal .modal-content > div > div:first-child { border-radius: 14px 14px 0 0 !important; }
+            html body #productModal .pm-backbar { width: calc(100% - 20px); padding: 10px 0 0; }
+        }
+</style>
 </head>
 
 <body>
@@ -1415,7 +1437,7 @@
                 </ul>
                 <span class="dp-btn"><span data-am="ዳቲንግን ይጎብኙ">Join Wana Dating</span> <i class="fas fa-arrow-right"></i></span>
             </div>
-            <div class="dp-photo"><img src="dating/images/ethiopian-dating-bg.webp" alt="A smiling couple watching the sunset together" loading="lazy" width="1672" height="941"></div>
+            <div class="dp-photo"><img src="dating/images/wana-dating-hero.webp" alt="A smiling couple watching the sunset together" loading="lazy" width="1672" height="941"></div>
         </a>
     </section>
 
@@ -1650,6 +1672,7 @@
 </div>
     
     <div id="productModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalProductTitle" style="display:none;">
+        <div class="pm-backbar"><button type="button" onclick="window.closeProductModal()">&#8592; Back to products</button></div>
         <div class="modal-content">
             <button id="closeProductModal" class="close-modal-btn">&times;</button>
             <div class="modal-img-wrapper"><img id="modalProductImg" src="" alt="Product" style="border-radius:10px;"></div>
@@ -2531,6 +2554,19 @@
             .then(function (r) { ready(r && r.data ? r.data.value : null); }, function () { ready(null); });
     }
     fetchIt();
+})();
+</script>
+<script>
+(function(){
+  function setTop(){ var h=document.querySelector('.golem-header'); if(h){ document.documentElement.style.setProperty('--pm-top', Math.round(h.getBoundingClientRect().bottom)+'px'); } }
+  function wrap(){
+    if(typeof window.openProductModal!=='function'||window.openProductModal.__pm) return;
+    var o=window.openProductModal;
+    window.openProductModal=function(){ setTop(); var r=o.apply(this,arguments); var m=document.getElementById('productModal'); if(m) m.scrollTop=0; window.scrollTo(0,0); return r; };
+    window.openProductModal.__pm=true;
+  }
+  window.addEventListener('load',function(){ setTimeout(wrap,0); });
+  window.addEventListener('resize',setTop);
 })();
 </script>
 </body>
