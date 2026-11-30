@@ -1674,6 +1674,7 @@ const MNAV_PRIMARY_TABS = ["home", "browse", "messages", "likes", "myprofile"];
 
 function switchTab(tab){
   closeMoreSheet();
+  if (document.body.classList.contains("profile-open")) closeModal();
   document.body.classList.toggle("on-messages", tab === "messages");
   if (tab !== "messages"){ const pane = document.getElementById("chatPane"); if (pane && pane.innerHTML) closeModal(); }
   if (tab === 'home' && currentUser) setTimeout(loadHomeRecommendations, 80);
@@ -2363,7 +2364,8 @@ async function openModal(row){
   const photos = (row.photos && row.photos.length) ? row.photos : (row.photo_url ? [row.photo_url] : []);
   const mainPhoto = photos[0] || null;
   const presence = visiblePresence(row);
-  const root = document.getElementById("modalRoot");
+  const root = document.getElementById("profileRoot") || document.getElementById("modalRoot");
+  const inlineView = root.id === "profileRoot";
   const matched = await checkMatch(row.user_id);
   const actionBtn = matched
     ? `<button class="btn-contact" onclick="contactProfile('${row.id}','${row.user_id}')">💬 Message</button>
@@ -2378,12 +2380,12 @@ async function openModal(row){
     ? `<div class="thumb-row">${photos.map((p,i) => `<div class="thumb${i===0?" active":""} ${p && !isUrl(p) ? "profile-media-loading" : ""}" data-idx="${i}" ${p ? `data-profile-media-bg="${esc(p)}"` : ""} style="${isUrl(p) ? `background-image:url('${esc(p)}')` : ""}"></div>`).join("")}</div>`
     : "";
   root.innerHTML = `
-    <div class="modal-backdrop" onclick="if(event.target===this) closeModal()">
-      <div class="modal">
+    <div class="${inlineView ? "profile-page" : "modal-backdrop"}" ${inlineView ? "" : `onclick="if(event.target===this) closeModal()"`}>
+      <div class="modal${inlineView ? " profile-inline" : ""}">
         <div class="photo ${mainPhoto && !isUrl(mainPhoto) ? "profile-media-loading" : ""}" id="modalMainPhoto" ${mainPhoto ? `data-profile-media-bg="${esc(mainPhoto)}"` : ""} style="${isUrl(mainPhoto) ? `background-image:url('${esc(mainPhoto)}')` : ""}"></div>
         ${thumbs}
         <div class="body">
-          <button class="btn-close" onclick="closeModal()">✕</button>
+          <button class="btn-close" onclick="closeModal()">${inlineView ? "← Back" : "✕"}</button>
           <h3>${row.display_name ? esc(row.display_name) + ", " : ""}${row.age || "?"}${verifiedBadge(row.is_verified)}${platinumBadge(isPlatinumActive(row))}</h3>
           <div class="meta">${esc(row.city || "")} · Looking for ${esc(row.seeking || "")} · ${esc(row.relationship_type || "")}</div>
           <div class="presence ${presence.online ? "is-online" : ""}" style="margin-bottom:12px; font-weight:600;">${presence.online ? "🟢 " : ""}${presence.text}</div>
@@ -2409,6 +2411,10 @@ async function openModal(row){
       </div>
     </div>`;
   
+  if (inlineView){
+    document.body.classList.add("profile-open");
+    window.scrollTo({ top: 0 });
+  }
   const planDateBtn = root.querySelector("#planDateBtn");
   if (planDateBtn) planDateBtn.addEventListener("click", () => openDatePlanModal(row.user_id, row.display_name || "Match"));
   const sendGiftBtn = root.querySelector("#sendGiftBtn");
@@ -2434,6 +2440,8 @@ async function swapModalPhoto(url, thumbEl){
 }
 function closeModal(){
   document.getElementById("modalRoot").innerHTML = "";
+  const pv = document.getElementById("profileRoot"); if (pv) pv.innerHTML = "";
+  document.body.classList.remove("profile-open");
   const pane = document.getElementById("chatPane"); if (pane) pane.innerHTML = "";
   document.querySelectorAll(".thread-row.active").forEach(r => r.classList.remove("active"));
   currentOpenThread = null; returnThread = null; document.body.classList.remove("chat-open");
