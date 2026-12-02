@@ -4,5 +4,5 @@
    Leave telegramBotId empty ("") and the Telegram button stays hidden. */
 window.WANA_LOGIN = {
   facebook: false,
-  telegramBotId: ""
+  telegramBotId: "9001927096"
 };
