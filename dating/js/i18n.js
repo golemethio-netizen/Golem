@@ -1,4 +1,5 @@
 /* Wana Dating — English / Amharic (አማርኛ) layer
+ * Language button cycles: English -> አማርኛ -> English + አማርኛ (both on screen).
  * Load AFTER app.js, safety.js and date-planning.js so it overrides toggleLang().
  * Matches visible English text exactly and swaps it; translates text added later too
  * (feed, modals, notifications) as long as the English string is in the dictionary below.
@@ -18,10 +19,6 @@
     "Edit Profile": "መገለጫ አርትዕ", "Sign out": "ውጣ",
 
     // gate / landing
-    "Part of": "አካል የሆነው፦", "Terms": "ደንቦች",
-    "Continue with Google": "በጉግል ቀጥል",
-    "👤 View profile": "👤 መገለጫ ይመልከቱ", "🚫 Unmatch": "🚫 ተዛማጅነት አቋርጥ", "More options": "ተጨማሪ አማራጮች",
-    "Close conversation": "ውይይቱን ዝጋ", "Back to messages": "ወደ መልዕክቶች ተመለስ",
     "Ethiopian": "ኢትዮጵያዊ", "Real People": "እውነተኛ ሰዎች", "Genuine Connections": "ትክክለኛ ግንኙነቶች", "A Better Tomorrow": "የተሻለ ነገ",
     "Connect with singles across Ethiopia looking for friendship, dating or marriage — with verified profiles, smart compatibility matching, and tools to meet safely.":
       "ጓደኝነት፣ ፍቅር ወይም ጋብቻ በሚፈልጉ በመላው ኢትዮጵያ ካሉ ነጠላዎች ጋር ይገናኙ — በተረጋገጡ መገለጫዎች፣ በብልህ የተኳሃኝነት ማዛመጃ እና በደህና ለመገናኘት በሚረዱ መሣሪያዎች።",
@@ -233,7 +230,7 @@
     "Something went wrong.": "የሆነ ችግር ተፈጥሯል።", "Something went wrong. Please try again.": "የሆነ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።",
     "Stay Safe While Dating 🛡️": "በፍቅር ጉዞዎ ደህንነትዎን ይጠብቁ 🛡️", "Submit for Review": "ለግምገማ አስገባ", "Submitting...": "በማስገባት ላይ...",
     "Try Again": "እንደገና ሞክር", "Turn off notifications": "ማሳወቂያዎችን አጥፋ", "Type a message...": "መልዕክት ይጻፉ...", "Unblock": "አገዳ አንሳ",
-    "Close": "ዝጋ", "Unmatch": "ተዛማጅነት አቋርጥ", "Unknown User": "ያልታወቀ ተጠቃሚ", "Updating...": "በማዘመን ላይ...", "Uploading... please wait.": "በመስቀል ላይ... እባክዎ ይጠብቁ።",
+    "Unmatch": "ተዛማጅነት አቋርጥ", "Unknown User": "ያልታወቀ ተጠቃሚ", "Updating...": "በማዘመን ላይ...", "Uploading... please wait.": "በመስቀል ላይ... እባክዎ ይጠብቁ።",
     "VIEW PROFILE": "መገለጫ ይመልከቱ", "View profile": "መገለጫ ይመልከቱ", "Verified": "የተረጋገጠ", "Verified profile": "የተረጋገጠ መገለጫ",
     "Verify Your Profile ✅": "መገለጫዎን ያረጋግጡ ✅", "Viewed": "ተጎብኝቷል", "Voice call": "የድምፅ ጥሪ",
     "Wana Dating is only for people aged 18 and over.": "Wana Dating ዕድሜያቸው 18 እና ከዚያ በላይ ለሆኑ ሰዎች ብቻ ነው።",
@@ -418,17 +415,25 @@
 
   var KEY = "wana_lang";
   var SKIP = "script,style,textarea,.brand,.gate-logo-title,.dating-script,[data-no-i18n]";
-  var ATTRS = ["placeholder", "title", "aria-label"];
+  var ATTRS = ["placeholder", "title"];
   var lang = "en";
-  try { lang = localStorage.getItem(KEY) === "am" ? "am" : "en"; } catch (e) {}
+  try { var saved = localStorage.getItem(KEY); lang = (saved === "am" || saved === "both") ? saved : "en"; } catch (e) {}
 
   var textRec = new WeakMap(); // text node -> {en, am}
   var attrRec = new WeakMap(); // element   -> {attr: {en, am}}
   var origTitle = document.title;
 
   var style = document.createElement("style");
-  style.textContent = "body.lang-am,body.lang-am h1,body.lang-am h2,body.lang-am h3,body.lang-am button,body.lang-am input,body.lang-am select,body.lang-am textarea{font-family:'Noto Sans Ethiopic','Inter',system-ui,sans-serif}";
+  style.textContent = ".i18n-am{display:block;font-family:'Noto Sans Ethiopic','Inter',system-ui,sans-serif;opacity:.88}body.lang-am,body.lang-am h1,body.lang-am h2,body.lang-am h3,body.lang-am button,body.lang-am input,body.lang-am select,body.lang-am textarea{font-family:'Noto Sans Ethiopic','Inter',system-ui,sans-serif}";
   document.head.appendChild(style);
+
+  var LONG = 32;
+  // "both" mode: short labels -> "English / አማርኛ"; long text -> English, then Amharic on its own line
+  function both(en, am) { return en + " / " + am; }
+
+  function dropExtra(rec) {
+    if (rec && rec.extra) rec.extra.forEach(function (n) { if (n.parentNode) n.parentNode.removeChild(n); });
+  }
 
   function toAm(node) {
     var p = node.parentElement;
@@ -438,9 +443,27 @@
     if (!tt) return;
     // <option> without a value attribute uses its text as value: pin the English value first
     if (p.tagName === "OPTION" && !p.hasAttribute("value")) p.setAttribute("value", t);
-    var out = cur.replace(t, tt);
-    textRec.set(node, { en: cur, am: out });
-    node.nodeValue = out;
+    dropExtra(textRec.get(node));
+    var rec = { en: cur, am: null, extra: null };
+    if (lang === "both") {
+      var inline = /^(OPTION|SELECT|TEXTAREA|TITLE)$/.test(p.tagName);
+      if (t.length > LONG && !inline) {
+        var sp = document.createElement("span");
+        sp.className = "i18n-am";
+        var tn = document.createTextNode(tt);
+        sp.appendChild(tn);
+        node.parentNode.insertBefore(sp, node.nextSibling);
+        rec.extra = [sp];
+        rec.am = cur;               // English node stays as-is
+        textRec.set(node, rec);
+        return;
+      }
+      rec.am = cur.replace(t, both(t, tt));
+    } else {
+      rec.am = cur.replace(t, tt);
+    }
+    textRec.set(node, rec);
+    node.nodeValue = rec.am;
   }
 
   function toAmAttrs(el) {
@@ -452,9 +475,10 @@
       var at = tr(t);
       if (!at) return;
       var rec = attrRec.get(el) || {};
-      rec[a] = { en: v, am: at };
+      var shown = lang === "both" ? both(t, at) : at;
+      rec[a] = { en: v, am: shown };
       attrRec.set(el, rec);
-      el.setAttribute(a, at);
+      el.setAttribute(a, shown);
     });
   }
 
@@ -465,7 +489,7 @@
     while ((n = w.nextNode())) list.push(n);
     list.forEach(toAm);
     toAmAttrs(root);
-    root.querySelectorAll("[placeholder],[title],[aria-label]").forEach(toAmAttrs);
+    root.querySelectorAll("[placeholder],[title]").forEach(toAmAttrs);
   }
 
   function restoreAll() {
@@ -473,10 +497,10 @@
     while ((n = w.nextNode())) list.push(n);
     list.forEach(function (node) {
       var r = textRec.get(node);
-      if (r && node.nodeValue === r.am) node.nodeValue = r.en;
+      if (r) { dropExtra(r); if (node.nodeValue === r.am) node.nodeValue = r.en; }
       textRec.delete(node);
     });
-    document.querySelectorAll("[placeholder],[title],[aria-label]").forEach(function (el) {
+    document.querySelectorAll("[placeholder],[title]").forEach(function (el) {
       var rec = attrRec.get(el);
       if (!rec) return;
       Object.keys(rec).forEach(function (a) {
@@ -487,7 +511,7 @@
   }
 
   var mo = new MutationObserver(function (muts) {
-    if (lang !== "am") return;
+    if (lang === "en") return;
     mo.disconnect();
     muts.forEach(function (m) {
       if (m.type === "characterData") toAm(m.target);
@@ -498,83 +522,23 @@
   function observe() { mo.observe(document.body, { childList: true, characterData: true, subtree: true }); }
 
   function setLang(l) {
-    lang = l === "am" ? "am" : "en";
+    lang = (l === "am" || l === "both") ? l : "en";
     try { localStorage.setItem(KEY, lang); } catch (e) {}
-    document.documentElement.lang = lang;
-    document.body.classList.toggle("lang-am", lang === "am");
+    document.documentElement.lang = lang === "am" ? "am" : "en";
+    document.body.classList.toggle("lang-am", lang !== "en");
     mo.disconnect();
-    if (lang === "am") {
-      walkAm(document.body);
-      document.title = AM[origTitle.trim()] || origTitle;
-    } else {
-      restoreAll();
+    restoreAll();                       // always start from clean English, then apply the mode
+    var ti = AM[origTitle.trim()];
+    if (lang === "en") {
       document.title = origTitle;
+    } else {
+      walkAm(document.body);
+      document.title = !ti ? origTitle : (lang === "both" ? origTitle + " / " + ti : ti);
     }
     var btn = document.getElementById("langBtn");
-    if (btn) btn.textContent = lang === "am" ? "EN" : "አማ";
-    try { currentLang = lang; } catch (e) {}
-    syncPill();
-    syncAuthPill();
+    if (btn) btn.textContent = lang === "en" ? "አማ" : (lang === "am" ? "EN + አማ" : "EN");
+    try { currentLang = lang === "en" ? "en" : "am"; } catch (e) {}
     observe();
-  }
-
-  // Visible language switcher on the pre-login hero (header button keeps working too)
-  function syncPill() {
-    var hero = document.querySelector("#gate .gate-hero");
-    if (!hero) return;
-    var wrap = document.getElementById("gateLangPill");
-    if (!wrap) {
-      var css = document.createElement("style");
-      css.textContent =
-        "#gateLangPill{display:flex;gap:6px;justify-content:center;margin-bottom:14px}" +
-        "#gateLangPill button{border:1px solid rgba(90,46,10,.35);background:rgba(255,255,255,.7);color:#5c2e0a;border-radius:999px;padding:5px 14px;font-size:.82rem;cursor:pointer;font-family:inherit}" +
-        "#gateLangPill button.active{background:#5c2e0a;color:#fff;border-color:#5c2e0a}";
-      document.head.appendChild(css);
-      wrap = document.createElement("div");
-      wrap.id = "gateLangPill";
-      wrap.setAttribute("data-no-i18n", "");
-      wrap.setAttribute("role", "group");
-      wrap.setAttribute("aria-label", "Language");
-      wrap.innerHTML = '<button type="button" data-lang="en">English</button><button type="button" data-lang="am">አማርኛ</button>';
-      wrap.addEventListener("click", function (e) {
-        var b = e.target.closest && e.target.closest("button[data-lang]");
-        if (b && b.getAttribute("data-lang") !== lang) setLang(b.getAttribute("data-lang"));
-      });
-      hero.insertBefore(wrap, hero.firstChild);
-    }
-    var bs = wrap.querySelectorAll("button");
-    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("active", bs[i].getAttribute("data-lang") === lang);
-  }
-
-  // Language switcher inside the Sign In / Register popup (the popup covers the header + hero buttons)
-  function syncAuthPill() {
-    var tabs = document.querySelector("#modalRoot .auth-tabs");
-    var wrap = document.getElementById("authLangPill");
-    if (!tabs) return;
-    if (!wrap) {
-      if (!document.getElementById("authLangPillCss")) {
-        var css = document.createElement("style");
-        css.id = "authLangPillCss";
-        css.textContent =
-          "#authLangPill{display:flex;gap:6px;justify-content:flex-end;margin:0 34px 10px 0}" +
-          "#authLangPill button{border:1px solid rgba(90,46,10,.35);background:#fff;color:#5c2e0a;border-radius:999px;padding:3px 11px;font-size:.78rem;cursor:pointer;font-family:inherit}" +
-          "#authLangPill button.active{background:#5c2e0a;color:#fff;border-color:#5c2e0a}";
-        document.head.appendChild(css);
-      }
-      wrap = document.createElement("div");
-      wrap.id = "authLangPill";
-      wrap.setAttribute("data-no-i18n", "");
-      wrap.setAttribute("role", "group");
-      wrap.setAttribute("aria-label", "Language");
-      wrap.innerHTML = '<button type="button" data-lang="en">English</button><button type="button" data-lang="am">አማርኛ</button>';
-      wrap.addEventListener("click", function (e) {
-        var b = e.target.closest && e.target.closest("button[data-lang]");
-        if (b && b.getAttribute("data-lang") !== lang) setLang(b.getAttribute("data-lang"));
-      });
-      tabs.parentNode.insertBefore(wrap, tabs);
-    }
-    var bs = wrap.querySelectorAll("button");
-    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle("active", bs[i].getAttribute("data-lang") === lang);
   }
 
   // alert / confirm / prompt are not in the DOM, so translate them at call time
@@ -582,31 +546,21 @@
     var orig = window[fn];
     window[fn] = function (msg) {
       var args = Array.prototype.slice.call(arguments);
-      if (lang === "am" && typeof msg === "string") {
+      if (lang !== "en" && typeof msg === "string") {
         var t = msg.trim(), out = tr(t);
-        if (out) args[0] = msg.replace(t, out);
+        if (out) args[0] = lang === "both" ? msg + "\n\n" + out : msg.replace(t, out);
       }
       return orig.apply(window, args);
     };
   });
 
   // Overrides any older toggleLang() defined in app.js
-  window.toggleLang = function () { setLang(lang === "am" ? "en" : "am"); };
+  window.toggleLang = function () { setLang(lang === "en" ? "am" : (lang === "am" ? "both" : "en")); };
   window.WANA_I18N = {
     setLang: setLang,
-    add: function (obj) { Object.keys(obj).forEach(function (k) { AM[k] = obj[k]; }); if (lang === "am") setLang("am"); },
+    add: function (obj) { Object.keys(obj).forEach(function (k) { AM[k] = obj[k]; }); if (lang !== "en") setLang(lang); },
     get lang() { return lang; }
   };
-
-  // renderAuthModal() (app.js) rebuilds the popup on every tab switch: re-add the switcher each time
-  if (typeof window.renderAuthModal === "function") {
-    var origRender = window.renderAuthModal;
-    window.renderAuthModal = function () {
-      var r = origRender.apply(this, arguments);
-      syncAuthPill();
-      return r;
-    };
-  }
 
   setLang(lang);
 })();
