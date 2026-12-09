@@ -269,7 +269,7 @@ function renderProducts(products) {
 
             return `
             <div class="job-card" onclick="window.openProductDetailsSafe('${safeData}')">
-                <button class="job-wishlist-btn ${isSaved ? 'active' : ''}"
+                <button type="button" aria-label="Save item" class="job-wishlist-btn ${isSaved ? 'active' : ''}"
                     onclick="event.stopPropagation(); window.toggleWishlist('${p.id}', this)">
                     <i class="fas fa-shopping-cart"></i>
                 </button>
@@ -307,10 +307,10 @@ function renderProducts(products) {
                     <a href="tel:+${cleanPhone}" class="job-btn job-btn-primary" onclick="event.stopPropagation()">
                         <i class="fas fa-phone"></i> Call / Apply
                     </a>
-                    <a href="https://wa.me/${cleanPhone}" target="_blank" class="job-btn job-btn-wa" onclick="event.stopPropagation()">
+                    <a href="https://wa.me/${cleanPhone}" target="_blank" aria-label="Chat on WhatsApp" class="job-btn job-btn-wa" onclick="event.stopPropagation()">
                         <i class="fab fa-whatsapp"></i>
                     </a>
-                    <a href="https://t.me/${escapeHtml(tgUser) || '+' + cleanPhone}" target="_blank" class="job-btn job-btn-tg" onclick="event.stopPropagation()">
+                    <a href="https://t.me/${escapeHtml(tgUser) || '+' + cleanPhone}" target="_blank" aria-label="Message on Telegram" class="job-btn job-btn-tg" onclick="event.stopPropagation()">
                         <i class="fab fa-telegram-plane"></i>
                     </a>
                 </div>
@@ -343,7 +343,7 @@ function renderProducts(products) {
                         <i class="fas fa-tools" style="font-size:9px;"></i>${escapeHtml(svcType)}
                     </span>
                     ${exp ? `<span class="service-rating"><i class="fas fa-star"></i>${escapeHtml(exp)}</span>` : ''}
-                    <button class="service-wishlist-btn ${isSaved ? 'active' : ''}"
+                    <button type="button" aria-label="Save item" class="service-wishlist-btn ${isSaved ? 'active' : ''}"
                         onclick="event.stopPropagation(); window.toggleWishlist('${p.id}', this)">
                         <i class="fas fa-shopping-cart"></i>
                     </button>
@@ -376,7 +376,7 @@ function renderProducts(products) {
                         <a href="tel:+${cleanPhone}" class="svc-btn svc-btn-primary" onclick="event.stopPropagation()">
                             <i class="fas fa-phone"></i> Call
                         </a>
-                        <a href="https://wa.me/${cleanPhone}" target="_blank" class="svc-btn svc-btn-outline" onclick="event.stopPropagation()">
+                        <a href="https://wa.me/${cleanPhone}" target="_blank" aria-label="Chat on WhatsApp" class="svc-btn svc-btn-outline" onclick="event.stopPropagation()">
                             <i class="fab fa-whatsapp"></i>
                         </a>
                     </div>
@@ -400,7 +400,7 @@ function renderProducts(products) {
             <div class="card-img-container">
                 ${isSold ? '<div class="sold-watermark">SOLD</div>' : ''}
                 ${statusBadge}
-                <button class="wishlist-btn ${isSaved ? 'active' : ''}" onclick="window.toggleWishlist('${p.id}', this)">
+                <button type="button" aria-label="Save item" class="wishlist-btn ${isSaved ? 'active' : ''}" onclick="window.toggleWishlist('${p.id}', this)">
                     <i class="fas fa-shopping-cart"></i>
                 </button>
                 <img src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy"
@@ -455,6 +455,15 @@ function renderProducts(products) {
             </div>
         </div>`;
     }).join('');
+
+    // Keyboard access: whole-card click targets become focusable and respond to Enter/Space
+    grid.querySelectorAll(':scope > div[onclick]').forEach(card => {
+        card.setAttribute('role', 'link');
+        card.setAttribute('tabindex', '0');
+        card.addEventListener('keydown', e => {
+            if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); card.click(); }
+        });
+    });
 }
 
 // --- 5. SPONSORSHIP, FILTERING & SEARCH ---
@@ -526,7 +535,8 @@ window.loadSponsor = async () => {
 
             imgEl.src = product.image || '';
             titleEl.innerText = product.name;
-            descEl.innerText = (product.description || '').substring(0, 100) + '...';
+            const _clean = (product.description || '').split(/\n*---/)[0].trim();
+            descEl.innerText = _clean.length > 100 ? _clean.substring(0, 100).trim() + '...' : _clean;
             linkEl.onclick = (e) => { e.preventDefault(); window.openProductModal(product); };
             card.style.display = 'block';
             anyVisible = true;
