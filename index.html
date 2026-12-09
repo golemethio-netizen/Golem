@@ -6,11 +6,12 @@
     <meta name="google-site-verification" content="FV_qv5h-jFv367oqAVvozedAw0QWle70n0uPOed4Tmc" />
     <meta property="og:title" content="WanaGebya | ዋና ገበያ - Ethiopia's Premium Marketplace">
     <meta property="og:description" content="Buy and sell electronics, furniture, fashion, and vehicles in Addis Ababa and across Ethiopia.">
-    <meta property="og:image" content="https://wanagebya.com/logo.png">
-    <meta property="og:url" content="https://wanagebya.com/">
+    <meta property="og:image" content="https://www.wanagebya.com/logo.png">
+    <meta property="og:url" content="https://www.wanagebya.com/">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
-    <link rel="canonical" href="https://wanagebya.com/">
+    <link rel="canonical" href="https://www.wanagebya.com/">
+    <meta name="theme-color" content="#0A291A">
     <meta name="geo.region" content="ET" />
     <meta name="geo.placename" content="Addis Ababa" />
     <meta name="description" content="WanaGebya (ዋና ገበያ) - The leading online marketplace in Ethiopia. Buy and sell electronics, furniture, fashion, and vehicles in Addis Ababa and across Ethiopia.">
@@ -925,9 +926,58 @@
             html body #productModal .pm-backbar { width: calc(100% - 20px); padding: 10px 0 0; }
         }
 </style>
+
+    <style id="audit-polish">
+        /* ── Interface audit polish (accessibility, contrast, touch targets, consistency) ── */
+        .sr-only { position:absolute !important; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+        .skip-link { position:absolute; left:12px; top:-70px; z-index:5000; background:#0A291A; color:#fff; padding:10px 16px; border-radius:0 0 10px 10px; font-weight:700; text-decoration:none; transition:top .15s; }
+        .skip-link:focus { top:0; }
+        :focus-visible { outline:3px solid #F5A623; outline-offset:2px; }
+        button:focus-visible, a:focus-visible { border-radius:8px; }
+        #productGrid > div[onclick]:focus-visible { outline-offset:3px; border-radius:16px; }
+
+        /* Sidebar: remove the empty gap above the category list */
+        .wg-sidebar { top: 20px !important; }
+
+        /* Contrast: orange/green/grey text on white was 1.9–2.3:1 (needs 4.5:1) */
+        .product-card .product-price { color:#b45309 !important; }
+        .verification-wrapper span { color:#5b6573 !important; }
+        .verification-wrapper i[style*="2ed573"] + span { color:#0b7a3e !important; }
+        .job-card [style*="color:#aaa"], .job-card [style*="color: #aaa"] { color:#6b7280 !important; }
+
+        /* Regular product cards: styled Featured / Sponsored label instead of loose text */
+        .product-card .card-img-container { position:relative; }
+        .product-card .badge { position:absolute; top:10px; left:10px; z-index:3; display:inline-flex; align-items:center; gap:5px;
+            background:#0A291A; color:#fff; padding:4px 10px; border-radius:999px; font-size:11px; font-weight:700; letter-spacing:.02em; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+        .product-card .badge.feature-badge i { color:#F5A623; }
+
+        /* Job card: label no longer collides with the save button; apply button no longer wraps */
+        .job-card .job-wishlist-btn + div { padding-right:44px; }
+        .job-actions { grid-template-columns:minmax(0,1fr) 42px 42px !important; }
+        .job-btn { height:42px !important; }
+        .job-btn-primary { white-space:nowrap; font-size:12px; gap:4px; padding:0 6px; min-width:0; overflow:hidden; }
+
+        /* Service card: save button in the same place as every other card */
+        .service-wishlist-btn { top:10px !important; bottom:auto !important; right:10px !important; width:34px !important; height:34px !important; }
+
+        /* Touch targets (min 40px) and readable text on cards */
+        .quick-contact-bar a { min-height:40px; font-size:13px !important; }
+        .product-card .buy-btn { min-height:42px; font-size:13px !important; }
+        .wishlist-btn, .job-wishlist-btn { min-width:34px; min-height:34px; }
+        @media (max-width: 700px) {
+            .quick-contact-bar { gap:6px !important; }
+            .quick-contact-bar a { padding-left:4px !important; padding-right:4px !important; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+        }
+    </style>
 </head>
 
 <body>
+<a class="skip-link" href="#productGrid">Skip to products</a>
+<h1 class="sr-only">WanaGebya — buy and sell in Ethiopia</h1>
     <!-- ======================= HEADER ======================= -->
   <!-- ======================= PREMIUM HEADER ======================= -->
     <header class="golem-header">
@@ -960,7 +1010,7 @@
                         </button>
                         <div id="userWelcome" style="display:none; align-items:center; gap:8px;">
                             <span id="userNameLink" style="cursor:pointer; font-size:0.85rem; font-weight:600;"><strong id="userName"></strong></span>
-                            <button id="signOutBtn" class="signout-btn" style="padding:6px 10px; border-radius:6px;"><i class="fas fa-sign-out-alt"></i></button>
+                            <button id="signOutBtn" aria-label="Sign out" class="signout-btn" style="padding:6px 10px; border-radius:6px;"><i class="fas fa-sign-out-alt"></i></button>
                         </div>
                     </div>
                 </div>
@@ -987,17 +1037,17 @@
                     <!-- Search Input -->
                     <div class="search-input-group">
                         <i class="fas fa-search" style="color:#94a3b8;"></i>
-                        <input type="text" id="headerSearch" placeholder="Search items, categories, or locations..." data-am-placeholder="እቃዎችን፣ ምድቦችን ወይም ቦታዎችን ይፈልጉ...">
+                        <input type="text" id="headerSearch" aria-label="Search items" placeholder="Search items, categories, or locations..." data-am-placeholder="እቃዎችን፣ ምድቦችን ወይም ቦታዎችን ይፈልጉ...">
                     </div>
                     
                     <!-- Filters -->
                     <div class="header-filters">
-                        <select id="sortSelect" class="header-select">
+                        <select id="sortSelect" aria-label="Sort items" class="header-select">
                             <option value="newest" data-am="🆕 አዲስ መጀመሪያ">🆕 Newest First</option>
                             <option value="price_low" data-am="💰 ዋጋ፡ ከዝቅ ወደ ከፍ">💰 Price: Low to High</option>
                             <option value="price_high" data-am="💎 ዋጋ፡ ከከፍ ወደ ዝቅ">💎 Price: High to Low</option>
                         </select>
-                        <select id="locationSelect" class="header-select">
+                        <select id="locationSelect" aria-label="Filter by location" class="header-select">
                             <option value="all" data-am="🌍 ሁሉም ቦታዎች">🌍 All Locations</option>
                             <option value="Addis Ababa" data-am="አዲስ አበባ">Addis Ababa</option>
                             <option value="Adama" data-am="አዳማ (ናዝሬት)">Adama (Nazret)</option>
@@ -1543,9 +1593,9 @@
             <button id="closeSupportModal" class="close-modal-btn">&times;</button>
             <h2 data-am="የWanaGebya ድጋፍ ያግኙ">Contact WanaGebya Support</h2>
             <form id="supportForm">
-                <input type="email" id="supportEmail" placeholder="Your Email" data-am-placeholder="ኢሜይልዎ" required class="modal-input">
-                <input type="text" id="supportSubject" placeholder="Subject" data-am-placeholder="ርዕስ" required class="modal-input">
-                <textarea id="supportMessage" placeholder="How can we help?" data-am-placeholder="እንዴት ልንረዳዎ እንችላለን?" required class="modal-input" style="height:100px;"></textarea>
+                <input type="email" id="supportEmail" placeholder="Your Email" aria-label="Your Email" data-am-placeholder="ኢሜይልዎ" required class="modal-input">
+                <input type="text" id="supportSubject" placeholder="Subject" aria-label="Subject" data-am-placeholder="ርዕስ" required class="modal-input">
+                <textarea id="supportMessage" placeholder="How can we help?" aria-label="How can we help?" data-am-placeholder="እንዴት ልንረዳዎ እንችላለን?" required class="modal-input" style="height:100px;"></textarea>
                 <button type="submit" class="auth-submit" style="width:100%;" data-am="መልእክት ይላኩ">Send Message</button>
             </form>
         </div>
@@ -1620,7 +1670,7 @@
                             <label id="authIdentifierLabel" style="display:block; font-size:11px; font-weight:700; color:#6b7280; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:6px;">Email Address</label>
                             <div style="display:flex; align-items:center; background:#f9fafb; border:1.5px solid #e5e7eb; border-radius:10px; padding:0 12px; transition:border-color 0.2s;" onfocusin="this.style.borderColor='#0A291A'" onfocusout="this.style.borderColor='#e5e7eb'">
                                 <i id="authIdentifierIcon" class="fas fa-envelope" style="color:#9ca3af; font-size:13px; margin-right:8px;"></i>
-                                <input type="email" id="authEmail" placeholder="you@example.com" required style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
+                                <input type="email" id="authEmail" placeholder="you@example.com" aria-label="you@example.com" required style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
                             </div>
                             <div id="authPhoneHint" style="display:none; font-size:11px; color:#9ca3af; margin-top:5px;">Enter your Ethiopian mobile number, e.g. 0912345678 or 0712345678</div>
                         </div>
@@ -1628,7 +1678,7 @@
                             <label style="display:block; font-size:11px; font-weight:700; color:#6b7280; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:6px;">Password</label>
                             <div style="display:flex; align-items:center; background:#f9fafb; border:1.5px solid #e5e7eb; border-radius:10px; padding:0 12px; transition:border-color 0.2s;" onfocusin="this.style.borderColor='#0A291A'" onfocusout="this.style.borderColor='#e5e7eb'">
                                 <i class="fas fa-lock" style="color:#9ca3af; font-size:13px; margin-right:8px;"></i>
-                                <input type="password" id="authPassword" placeholder="••••••••" required style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
+                                <input type="password" id="authPassword" placeholder="••••••••" aria-label="••••••••" required style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
                             </div>
                         </div>
                         <div id="forgotPwdWrap" style="text-align:right; margin-bottom:18px;">
@@ -1643,26 +1693,26 @@
                             <label style="display:block; font-size:11px; font-weight:700; color:#6b7280; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:6px;">Full Name</label>
                             <div style="display:flex; align-items:center; background:#f9fafb; border:1.5px solid #e5e7eb; border-radius:10px; padding:0 12px;">
                                 <i class="fas fa-user" style="color:#9ca3af; font-size:13px; margin-right:8px;"></i>
-                                <input type="text" id="regName" placeholder="Abebe Bekele" style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
+                                <input type="text" id="regName" placeholder="Abebe Bekele" aria-label="Abebe Bekele" style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
                             </div>
                         </div>
                         <div id="regPhoneField" style="margin-bottom:14px;">
                             <label style="display:block; font-size:11px; font-weight:700; color:#6b7280; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:6px;">Phone Number</label>
                             <div style="display:flex; align-items:center; background:#f9fafb; border:1.5px solid #e5e7eb; border-radius:10px; padding:0 12px;">
                                 <i class="fas fa-phone" style="color:#9ca3af; font-size:13px; margin-right:8px;"></i>
-                                <input type="text" id="regPhone" placeholder="+251 9XX XXX XXX" style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
+                                <input type="text" id="regPhone" placeholder="+251 9XX XXX XXX" aria-label="+251 9XX XXX XXX" style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
                             </div>
                         </div>
                         <div style="margin-bottom:14px;">
                             <label style="display:block; font-size:11px; font-weight:700; color:#6b7280; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:6px;">Location</label>
                             <div style="display:flex; align-items:center; background:#f9fafb; border:1.5px solid #e5e7eb; border-radius:10px; padding:0 12px;">
                                 <i class="fas fa-map-marker-alt" style="color:#9ca3af; font-size:13px; margin-right:8px;"></i>
-                                <input type="text" id="regLocation" placeholder="e.g. Bole, Addis Ababa" style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
+                                <input type="text" id="regLocation" placeholder="e.g. Bole, Addis Ababa" aria-label="e.g. Bole, Addis Ababa" style="border:none; background:transparent; outline:none; width:100%; padding:11px 0; font-size:13.5px; font-family:inherit; color:#111;">
                             </div>
                         </div>
                         <div style="margin-bottom:18px;">
                             <label style="display:block; font-size:11px; font-weight:700; color:#6b7280; letter-spacing:0.5px; text-transform:uppercase; margin-bottom:6px;">Short Bio <span style="font-weight:400; text-transform:none;">(optional)</span></label>
-                            <textarea id="regBio" placeholder="Tell buyers a little about yourself..." style="width:100%; border:1.5px solid #e5e7eb; border-radius:10px; padding:10px 12px; font-size:13px; font-family:inherit; color:#111; background:#f9fafb; outline:none; resize:vertical; min-height:72px; box-sizing:border-box;"></textarea>
+                            <textarea id="regBio" placeholder="Tell buyers a little about yourself..." aria-label="Tell buyers a little about yourself..." style="width:100%; border:1.5px solid #e5e7eb; border-radius:10px; padding:10px 12px; font-size:13px; font-family:inherit; color:#111; background:#f9fafb; outline:none; resize:vertical; min-height:72px; box-sizing:border-box;"></textarea>
                         </div>
                     </div>
 
@@ -1734,7 +1784,7 @@
     </div>
 
     <!-- ======================= SCRIPTS ======================= -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
     <script src="config.js"></script>
     <script src="js/login-options.js"></script>
@@ -1900,7 +1950,7 @@
 
                 <div class="job-card-header">
                     <div class="job-type-badge"><i class="fas fa-briefcase" style="font-size:9px;"></i> ${esc(jobType)}</div>
-                    <button class="job-wishlist-btn ${isSaved ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleWishlist('${item.id}', this)">
+                    <button type="button" aria-label="Save item" class="job-wishlist-btn ${isSaved ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleWishlist('${item.id}', this)">
                         <i class="${isSaved ? 'fas' : 'far'} fa-shopping-cart"></i>
                     </button>
                     <div class="job-title">${esc(item.name)}</div>
@@ -1929,10 +1979,10 @@
                     <a href="tel:${ph}" class="job-btn job-btn-primary" onclick="event.stopPropagation()">
                         <i class="fas fa-phone"></i> Call / Apply
                     </a>
-                    <a href="https://t.me/${ph.replace('+','')}" target="_blank" class="job-btn job-btn-tg" onclick="event.stopPropagation()">
+                    <a href="https://t.me/${ph.replace('+','')}" target="_blank" aria-label="Message on Telegram" class="job-btn job-btn-tg" onclick="event.stopPropagation()">
                         <i class="fab fa-telegram-plane"></i>
                     </a>
-                    <a href="https://wa.me/${ph.replace('+','')}" target="_blank" class="job-btn job-btn-wa" onclick="event.stopPropagation()">
+                    <a href="https://wa.me/${ph.replace('+','')}" target="_blank" aria-label="Chat on WhatsApp" class="job-btn job-btn-wa" onclick="event.stopPropagation()">
                         <i class="fab fa-whatsapp"></i>
                     </a>
                 </div>
@@ -1991,7 +2041,7 @@
                             : `<span class="service-banner-fallback">${icon}</span>`}
                         <span class="service-type-badge"><i class="fas fa-tools" style="font-size:9px;"></i>${esc(svcCat || 'Service')}</span>
                         ${experience ? `<span class="service-rating"><i class="fas fa-star"></i>${esc(experience)}</span>` : ''}
-                        <button class="service-wishlist-btn ${isSaved ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleWishlist('${item.id}', this)">
+                        <button type="button" aria-label="Save item" class="service-wishlist-btn ${isSaved ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleWishlist('${item.id}', this)">
                             <i class="${isSaved ? 'fas' : 'far'} fa-shopping-cart"></i>
                         </button>
                     </div>
@@ -2021,7 +2071,7 @@
                         <a href="tel:${ph}" class="svc-btn svc-btn-primary" onclick="event.stopPropagation()">
                             <i class="fas fa-phone"></i> Call
                         </a>
-                        <a href="https://wa.me/${ph.replace('+','')}" target="_blank" class="svc-btn svc-btn-outline" onclick="event.stopPropagation()">
+                        <a href="https://wa.me/${ph.replace('+','')}" target="_blank" aria-label="Chat on WhatsApp" class="svc-btn svc-btn-outline" onclick="event.stopPropagation()">
                             <i class="fab fa-whatsapp"></i>
                         </a>
                     </div>
@@ -2484,10 +2534,10 @@
                     <h2 style="margin:0 0 6px;color:#333;">Set New Password</h2>
                     <p style="color:#666;font-size:0.9rem;margin-bottom:20px;">Account: <strong>${email}</strong></p>
                     ${errorMsg ? `<p style="color:#ff4757;font-size:0.85rem;margin-bottom:12px;">${errorMsg}</p>` : ''}
-                    <input type="password" id="recPwdInput" placeholder="New password (min 6 chars)"
+                    <input type="password" id="recPwdInput" placeholder="New password (min 6 chars)" aria-label="New password (min 6 chars)"
                         style="width:100%;padding:14px;border-radius:10px;border:2px solid #ddd;font-size:1rem;outline:none;box-sizing:border-box;margin-bottom:10px;"
                         oninput="this.style.borderColor='#0A291A'"/>
-                    <input type="password" id="recPwdConfirm" placeholder="Confirm new password"
+                    <input type="password" id="recPwdConfirm" placeholder="Confirm new password" aria-label="Confirm new password"
                         style="width:100%;padding:14px;border-radius:10px;border:2px solid #ddd;font-size:1rem;outline:none;box-sizing:border-box;margin-bottom:8px;"
                         oninput="this.style.borderColor='#0A291A'"/>
                     <p id="recPwdError" style="color:#ff4757;font-size:0.8rem;min-height:18px;margin-bottom:14px;"></p>
