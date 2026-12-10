@@ -911,11 +911,11 @@
             margin: 10px 10px 24px !important; border-radius: 16px !important; box-shadow: 0 2px 14px rgba(0,0,0,.08) !important; animation: none !important;
         }
         @media (min-width: 701px) {
-            html body #productModal .modal-img-wrapper { height: calc(100vh - var(--pm-top, 76px) - 100px) !important; min-height: 420px; }
-            /* photo box hugs the picture (no empty bands beside a portrait photo); details take the freed room */
-            html body #productModal .std-modal-photo-row { flex: 0 1 auto !important; max-width: 58%; }
-            html body #productModal #stdPhotoWrap { flex: 0 1 auto !important; width: auto !important; }
-            html body #productModal #stdMainPhoto { width: auto !important; max-width: 100%; height: 100% !important; }
+            /* constant-size photo frame: photo never cropped; blurred copy fills any empty bands (see #photo-frames) */
+            html body #productModal .modal-img-wrapper { height: clamp(360px, 62vh, 560px) !important; min-height: 0 !important; }
+            html body #productModal .std-modal-photo-row { flex: 0 1 54% !important; max-width: 620px; }
+            html body #productModal #stdPhotoWrap { flex: 1 1 auto !important; width: auto !important; }
+            html body #productModal #stdMainPhoto { width: 100% !important; height: 100% !important; object-fit: contain !important; }
             html body #productModal .std-modal-photo-row ~ .modal-body { flex: 1 1 0 !important; padding-left: 22px !important; }
         }
         @media (max-width: 700px) {
@@ -956,6 +956,7 @@
         .job-actions { grid-template-columns:minmax(0,1fr) 42px 42px !important; }
         .job-btn { height:42px !important; }
         .job-btn-primary { white-space:nowrap; font-size:12px; gap:4px; padding:0 6px; min-width:0; overflow:hidden; }
+        .job-btn-primary i { display:none; }
 
         /* Service card: save button in the same place as every other card */
         .service-wishlist-btn { top:10px !important; bottom:auto !important; right:10px !important; width:34px !important; height:34px !important; }
@@ -972,6 +973,26 @@
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
         }
+    </style>
+
+    <style id="photo-frames">
+        /* ── Product photo frames ── */
+        /* 1) Grid cards: one shape (4:3) for every card; photo fills it, crop keeps the upper-middle in view */
+        .card-img-container { height:auto !important; background:#eef0f2; }
+        .card-img-container img { width:100%; height:auto !important; aspect-ratio:4/3; object-fit:cover; object-position:50% 40%; }
+        /* 2) Detail view: whole photo visible, blurred copy fills the empty bands */
+        #productModal .modal-img-wrapper, #productModal #elecPhotoWrap { position:relative; isolation:isolate; max-height:640px; }
+        #productModal .pm-blur { position:absolute; inset:-24px; z-index:0; background-size:cover; background-position:center; filter:blur(22px) brightness(.8) saturate(1.1); transform:scale(1.05); }
+        #productModal #stdMainPhoto, #productModal #elecMainPhoto { position:relative; z-index:1; object-fit:contain; }
+        #productModal .modal-img-wrapper > button, #productModal #elecPhotoWrap > *:not(img):not(.pm-blur) { z-index:2; }
+        /* 3) Thumbnails: always the same square, cover-cropped */
+        #productModal img[data-gallery-thumb] { aspect-ratio:1/1; object-fit:cover; background:#eef0f2; }
+        @media (max-width: 700px) { .card-img-container { height:auto !important; } }
+        /* Quick View: real hover overlay (it used to sit unstyled below the photo, clipped by the old fixed height) */
+        .card-img-container .image-overlay { position:absolute; left:0; right:0; bottom:0; display:flex; justify-content:center; padding:24px 10px 10px; background:linear-gradient(transparent, rgba(0,0,0,.5)); opacity:0; transition:opacity .2s; pointer-events:none; z-index:2; }
+        .product-card:hover .image-overlay { opacity:1; }
+        .card-img-container .view-btn { pointer-events:auto; background:#fff; color:#0A291A; border:0; border-radius:999px; padding:7px 16px; font-weight:700; font-size:12px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+        @media (hover: none) { .card-img-container .image-overlay { display:none; } }
     </style>
 </head>
 
