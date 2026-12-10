@@ -403,7 +403,7 @@ function renderProducts(products) {
                 <button type="button" aria-label="Save item" class="wishlist-btn ${isSaved ? 'active' : ''}" onclick="window.toggleWishlist('${p.id}', this)">
                     <i class="fas fa-shopping-cart"></i>
                 </button>
-                <img src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy"
+                <img src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="400" height="300"
                     style="cursor:pointer; width:100%; display:block;"
                     onclick="window.openProductDetailsSafe('${safeData}')">
                 <div class="image-overlay">
@@ -2162,3 +2162,37 @@ function closeTGPopup() {
 window.onload = showTGPopupAuto;
 
 
+
+
+// ── PRODUCT PHOTO FRAMES: blurred fill behind the photo in the detail view ──
+// The whole photo stays visible (never cropped); the empty bands beside a tall or wide
+// photo are filled with a blurred, darkened copy of the same picture.
+(function () {
+    function setup(wrap, img) {
+        if (!wrap || !img || wrap.querySelector(':scope > .pm-blur')) return;
+        const blur = document.createElement('div');
+        blur.className = 'pm-blur';
+        blur.setAttribute('aria-hidden', 'true');
+        wrap.insertBefore(blur, wrap.firstChild);
+        const sync = () => {
+            const src = img.currentSrc || img.getAttribute('src') || '';
+            blur.style.backgroundImage = src ? 'url("' + src.replace(/"/g, '%22') + '")' : 'none';
+        };
+        sync();
+        new MutationObserver(sync).observe(img, { attributes: true, attributeFilter: ['src'] });
+        img.addEventListener('load', sync);
+    }
+    function enhance() {
+        const modal = document.getElementById('productModal');
+        if (!modal) return;
+        setup(modal.querySelector('#stdPhotoWrap'), modal.querySelector('#stdMainPhoto'));
+        setup(modal.querySelector('#elecPhotoWrap'), modal.querySelector('#elecMainPhoto'));
+    }
+    function init() {
+        const modal = document.getElementById('productModal');
+        if (!modal) return;
+        new MutationObserver(enhance).observe(modal, { childList: true, subtree: true });
+        enhance();
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
