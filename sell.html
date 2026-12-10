@@ -180,7 +180,7 @@
                     <div id="photoPreviewGrid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:10px 0;"></div>
                     <input type="file" id="prodFile" accept="image/*" multiple required
                            style="border:2px dashed #ddd; padding:20px; text-align:center; width:100%; cursor:pointer;">
-                    <div id="photoHint" style="font-size:11px; color:#aaa; margin-top:4px;">You can select up to 3 photos. The first one will be used as the main cover photo.</div>
+                    <div id="photoHint" style="font-size:11px; color:#aaa; margin-top:4px;">You can select up to 3 photos. The first one will be used as the main cover photo. Tip: landscape or square photos with the item in the centre look best.</div>
                 </div>
 
                 <!-- Name -->
@@ -1239,12 +1239,16 @@ function handleRegionChange(region) {
                 const url = URL.createObjectURL(file);
                 img.onload = () => {
                     const canvas = document.createElement('canvas');
-                    canvas.width  = img.naturalWidth;
-                    canvas.height = img.naturalHeight;
+                    // Shrink big phone photos: longest side max 1600px (keeps shape, much smaller file)
+                    const MAX_SIDE = 1600;
+                    const scale = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+                    canvas.width  = Math.round(img.naturalWidth  * scale);
+                    canvas.height = Math.round(img.naturalHeight * scale);
                     const ctx = canvas.getContext('2d');
+                    ctx.imageSmoothingQuality = 'high';
 
                     // Draw original image
-                    ctx.drawImage(img, 0, 0);
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
                     // ── Watermark config ──
                     const text     = 'wanagebya.com';
@@ -1290,7 +1294,7 @@ function handleRegionChange(region) {
                     ctx.fill();
 
                     URL.revokeObjectURL(url);
-                    canvas.toBlob(resolve, 'image/jpeg', 0.88);
+                    canvas.toBlob(resolve, 'image/jpeg', 0.82);
                 };
                 img.src = url;
             });
