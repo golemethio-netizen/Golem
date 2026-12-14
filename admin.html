@@ -100,6 +100,10 @@
                 <i class="fas fa-flag"></i> Reports <span id="reportsBadge" class="admin-badge" style="background:#ff4757; color:white; padding:2px 8px; border-radius:10px; font-size:12px; display:none;">0</span>
             </button>
 
+            <button onclick="switchTab('orders', this)" class="tab-btn" style="background: #fdecea; color: #922b27;">
+                <i class="fas fa-shopping-bag"></i> Orders <span id="ordersBadge" class="admin-badge" style="background:#ff4757; color:white; padding:2px 8px; border-radius:10px; font-size:12px; display:none;">0</span>
+            </button>
+
             <button onclick="switchTab('promo', this)" class="tab-btn" style="background: #fce4ec; color: #c2185b;"><i class="fas fa-bullhorn"></i> Dating Promo</button>
 
             <button onclick="location.href='admin-dating.html'" class="tab-btn" style="background: #fce4ec; color: #c2185b;">
@@ -325,6 +329,21 @@
             <div id="reportsList">
                 <p style="text-align:center; color:#bbb; padding:30px;"><i class="fas fa-circle-notch fa-spin"></i> Loading…</p>
             </div>
+        </section>
+
+        <section id="ordersSection" style="display:none; background:white; padding:28px; border-radius:12px; box-shadow:0 4px 6px rgba(0,0,0,0.05);">
+            <h3 style="margin:0 0 6px;"><i class="fas fa-shopping-bag" style="color:#922b27;"></i> Customer Orders</h3>
+            <p style="color:#888; font-size:0.85rem; margin:0 0 20px;">Orders customers placed with the Place order button. The seller also sees their own orders in My Items.</p>
+            <div style="display:flex; gap:10px; margin-bottom:18px;">
+                <select id="ordersFilterStatus" onchange="loadAdminOrders()" style="padding:8px 12px; border-radius:6px; border:1px solid #ddd; font-size:0.85rem;">
+                    <option value="new">New</option>
+                    <option value="confirmed">Confirmed</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                    <option value="all">All</option>
+                </select>
+            </div>
+            <div id="ordersList"><p style="text-align:center; color:#bbb; padding:30px;"><i class="fas fa-circle-notch fa-spin"></i> Loading…</p></div>
         </section>
 
         <!-- DATING SECTION -->
@@ -588,6 +607,8 @@
             const reportsSection    = document.getElementById('reportsSection');
             const promoSection      = document.getElementById('promoSection');
             if (promoSection) promoSection.style.display = 'none';
+            const ordersSection     = document.getElementById('ordersSection');
+            if (ordersSection) ordersSection.style.display = 'none';
             const searchContainer   = document.getElementById('searchContainer');
             const viewTitle         = document.getElementById('viewTitle');
 
@@ -604,7 +625,11 @@
             const searchInput = document.getElementById('adminSearchInput');
             if (searchInput) searchInput.value = '';
 
-            if (status === 'promo') {
+            if (status === 'orders') {
+                ordersSection.style.display = 'block';
+                searchContainer.style.display = 'none';
+                loadAdminOrders();
+            } else if (status === 'promo') {
                 promoSection.style.display = 'block';
                 searchContainer.style.display = 'none';
                 loadPromoSettings();
@@ -683,6 +708,8 @@
                 badge.style.display = pendingCount > 0 ? 'inline-block' : 'none';
             }
 
+            if (typeof refreshOrdersBadge === 'function') refreshOrdersBadge();
+
             const reportsBadge = document.getElementById('reportsBadge');
             if (reportsBadge) {
                 reportsBadge.innerText = openReports || 0;
@@ -692,6 +719,50 @@
         }
 
         // --- REPORTED LISTINGS ---
+        // --- Customer orders (table marketplace_orders) ---
+        const ORD_ST = { new:['New','#fff3e0','#b45309'], confirmed:['Confirmed','#e3f2fd','#0d5fa8'], delivered:['Delivered','#e8f5e9','#1b7a3a'], cancelled:['Cancelled','#f1f1f1','#666'] };
+        async function loadAdminOrders() {
+            const box = document.getElementById('ordersList');
+            box.innerHTML = '<p style="text-align:center; color:#bbb; padding:30px;"><i class="fas fa-circle-notch fa-spin"></i> Loading…</p>';
+            const f = document.getElementById('ordersFilterStatus').value;
+            let q = _supabase.from('marketplace_orders').select('*').order('created_at', { ascending: false }).limit(300);
+            if (f !== 'all') q = q.eq('status', f);
+            const { data, error } = await q;
+            if (error) { box.innerHTML = '<p style="padding:24px; color:#a3201a;">Could not load orders: ' + escapeHtml(error.message) + ' (run market-orders.sql first)</p>'; return; }
+            if (!data.length) { box.innerHTML = '<p style="text-align:center; color:#999; padding:30px;">No orders here.</p>'; return; }
+            const ids = [...new Set(data.map(o => o.seller_id).filter(Boolean))];
+            const names = {};
+            if (ids.length) {
+                const { data: profs } = await _supabase.from('profiles').select('id, full_name').in('id', ids);
+                (profs || []).forEach(p => names[p.id] = p.full_name);
+            }
+            box.innerHTML = data.map(o => {
+                const st = ORD_ST[o.status] || ORD_ST.new;
+                const d = String(o.buyer_phone || '').replace(/\D/g, '');
+                const ph = d.startsWith('0') ? '251' + d.substring(1) : d;
+                const b = (val, label) => o.status === val ? '' : '<button onclick="setAdminOrderStatus(\'' + o.id + '\',\'' + val + '\')" style="padding:6px 10px; border:1px solid #ccc; background:#fff; border-radius:6px; cursor:pointer; font-size:0.78rem;">' + label + '</button>';
+                return '<div style="border:1px solid #eee; border-radius:10px; padding:14px; margin-bottom:10px;">'
+                  + '<div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;"><strong>' + escapeHtml(o.product_name || 'Item') + '</strong>'
+                  + '<span style="background:' + st[1] + '; color:' + st[2] + '; padding:2px 10px; border-radius:12px; font-size:0.75rem; font-weight:700;">' + st[0] + '</span></div>'
+                  + '<div style="color:#555; font-size:0.85rem; margin:4px 0;">Qty ' + o.quantity + (o.total ? ' · ' + Number(o.total).toLocaleString() + ' ETB' : ' · negotiable') + ' · #' + String(o.id).slice(0,8).toUpperCase() + ' · ' + escapeHtml(new Date(o.created_at).toLocaleString()) + '</div>'
+                  + '<div style="font-size:0.85rem; line-height:1.6;">Seller: <b>' + escapeHtml(names[o.seller_id] || o.seller_id || '—') + '</b><br>Buyer: <b>' + escapeHtml(o.buyer_name) + '</b> · <a href="tel:+' + ph + '">' + escapeHtml(o.buyer_phone) + '</a><br>' + escapeHtml(o.city) + ' — ' + escapeHtml(o.address) + '</div>'
+                  + '<div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:10px;">' + b('confirmed','Confirm') + b('delivered','Delivered') + b('cancelled','Cancel') + b('new','Back to New') + '</div></div>';
+            }).join('');
+        }
+        async function setAdminOrderStatus(id, status) {
+            const { error } = await _supabase.from('marketplace_orders').update({ status }).eq('id', id);
+            if (error) { alert('Could not update: ' + error.message); return; }
+            loadAdminOrders(); refreshOrdersBadge();
+        }
+        async function refreshOrdersBadge() {
+            try {
+                const { count } = await _supabase.from('marketplace_orders').select('id', { count: 'exact', head: true }).eq('status', 'new');
+                const el = document.getElementById('ordersBadge');
+                if (el) { el.textContent = count || 0; el.style.display = count ? 'inline-block' : 'none'; }
+            } catch (e) {}
+        }
+        window.loadAdminOrders = loadAdminOrders; window.setAdminOrderStatus = setAdminOrderStatus;
+
         async function loadReports() {
             const container = document.getElementById('reportsList');
             container.innerHTML = '<p style="text-align:center; color:#bbb; padding:30px;"><i class="fas fa-circle-notch fa-spin"></i> Loading…</p>';
