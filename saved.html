@@ -64,6 +64,9 @@
             </div>
             
             <div class="summary-actions">
+                <button type="button" id="placeOrderBtn" onclick="placeWishlistOrder()" class="order-btn" style="grid-column: 1 / -1; background: #922b27; color: white; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 700;">
+                    <i class="fas fa-shopping-bag"></i> <span>ትዕዛዝ ያስገቡ / Place order</span>
+                </button>
                 <button onclick="sendOrder('telegram')" class="order-btn tg-btn" style="background: #0088cc; color: white; border: none; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;">
                     <i class="fab fa-telegram"></i> Order on Telegram
                 </button>
@@ -79,6 +82,7 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="config.js"></script>
+    <script src="js/order-form.js"></script>
     <script>
         // Escape user-supplied text before inserting into innerHTML, to prevent
         // stored XSS via product name/image fields set by sellers.
@@ -128,6 +132,7 @@
             if (data && data.length > 0) {
                 empty.style.display = 'none';
                 summary.style.display = 'block';
+                window._wishItems = data;
                 renderSaved(data);
                 calculateTotal(data);
             } else {
@@ -240,6 +245,13 @@
                 if (loader) loader.style.display = 'none';
             }
         }
+        // Place order: one order form for every item in the list (one order row per item)
+        window.placeWishlistOrder = function() {
+            const items = (window._wishItems || []).map(p => ({ product: p, qty: 1 }));
+            if (!items.length || !window.WanaOrder) return;
+            window.WanaOrder.open(items);
+        };
+
         window.closeSuccessAndHome = function() {
             document.getElementById('successModal').style.display = 'none';
             window.location.href = 'index.html';
