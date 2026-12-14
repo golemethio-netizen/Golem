@@ -1324,6 +1324,7 @@ window.openProductModal = async (product) => {
           + '<div class="anim-desc-wrap dark"><p class="anim-desc-inner" style=\\"font-size:0.82rem;color:#cbd5e1;line-height:1.6;margin:0;white-space:pre-wrap;\\">' + escapeHtml(introLines.join('\\n')) + '</p></div>'
           + '</div>' : '')
           + '<div style="padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.06);">'
+          + window.orderBtnHTML(product, true)
           + '<button onclick="window.addToCartFromModal()" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;background:#F5A623;color:#1a1a1a;border:none;border-radius:12px;font-size:0.88rem;font-weight:800;cursor:pointer;font-family:Poppins,Arial,sans-serif;"><i class="fas fa-cart-plus"></i> Add to Cart</button>'
           + '</div>'
           + '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;">'
@@ -1389,6 +1390,7 @@ window.openProductModal = async (product) => {
                     <a href="https://wa.me/${intPhone}?text=${encodeURIComponent('I am interested in ' + product.name + " on WanaGebya")}" target="_blank" class="contact-btn" style="flex:1; text-align:center; padding:10px; background:#25d366; color:white; border-radius:8px; text-decoration:none;"><i class="fab fa-whatsapp"></i> WhatsApp</a>
                     <a href="https://t.me/${tgUser || '+'+intPhone}" target="_blank" class="contact-btn" style="flex:1; text-align:center; padding:10px; background:#0088cc; color:white; border-radius:8px; text-decoration:none;"><i class="fab fa-telegram-plane"></i> Message</a>
                     <button onclick="window.shareProductFromModal('${product.id}', '${escapeJsAttr(product.name)}')" class="contact-btn" style="flex:1; text-align:center; padding:10px; background:#ffffff; color:#111; border:1.5px solid #ddd; border-radius:8px; cursor:pointer; font-weight:600;"><i class="fas fa-share-alt"></i> Share</button>
+                    ${window.orderBtnHTML(product)}
                     <button onclick="window.addToCartFromModal()" class="contact-btn save-btn" style="width: 100%; text-align:center; padding:10px; background:#F5A623; color:#1a1a1a; border-radius:8px; border:none; cursor:pointer; font-weight:bold; margin-top:5px;"><i class="fas fa-shopping-cart"></i> Add to Cart</button>
                 </div>
             </div>`;
@@ -2195,4 +2197,262 @@ window.onload = showTGPopupAuto;
         enhance();
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+
+/* ============================================================
+   ORDERS — "Place order" button + order form (saved in the
+   marketplace_orders table, then sent to the seller on WhatsApp)
+   ============================================================ */
+(function () {
+    'use strict';
+
+    window.orderBtnHTML = function (product, dark) {
+        injectStyles();
+        if (!product || product.category === 'Jobs' || product.category === 'Services') return '';
+        const out = product.stock_status === 'out_of_stock';
+        const cls = 'order-now-btn' + (dark ? ' dark' : '');
+        if (out) {
+            return '<button type="button" class="' + cls + '" disabled><i class="fas fa-ban"></i> Out of stock</button>';
+        }
+        return '<button type="button" class="' + cls + '" onclick="window.openOrderForm()">' +
+               '<i class="fas fa-shopping-bag"></i> <span>ትዕዛዝ ያስገቡ / Place order</span></button>';
+    };
+
+    function money(n) {
+        return 'Br' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function sellerPhone(p) {
+        const raw = String(p.seller_phone || '').replace(/\D/g, '');
+        if (!raw) return '';
+        return raw.startsWith('0') ? '251' + raw.substring(1) : raw;
+    }
+    function loadSaved() {
+        try { return JSON.parse(localStorage.getItem('wana_order_info') || '{}') || {}; } catch (e) { return {}; }
+    }
+    function saveInfo(o) {
+        try { localStorage.setItem('wana_order_info', JSON.stringify(o)); } catch (e) {}
+    }
+    function uuid() {
+        if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+            const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+        });
+    }
+
+    function injectStyles() {
+        if (document.getElementById('order-form-styles')) return;
+        const st = document.createElement('style');
+        st.id = 'order-form-styles';
+        st.textContent = `
+        .order-now-btn{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;padding:13px 14px;margin-top:5px;background:#922b27;color:#fff;border:none;border-radius:8px;font:700 .95rem 'Poppins','Noto Sans Ethiopic',Arial,sans-serif;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.12);transition:background .15s,transform .05s}
+        .order-now-btn:hover{background:#7d221f}
+        .order-now-btn:active{transform:translateY(1px)}
+        .order-now-btn:disabled{background:#c9c9c9;color:#555;cursor:not-allowed;box-shadow:none}
+        .order-now-btn.dark{width:100%;margin:0 0 8px;border-radius:12px;padding:13px}
+        #productModal .modal-flex-actions .order-now-btn{order:-2}
+        #productModal .modal-flex-actions .save-btn{order:-1}
+        #orderOverlay{position:fixed;inset:0;z-index:100050;background:rgba(15,15,15,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+        #orderOverlay .ord-sheet{background:#fff;color:#1a1a1a;width:100%;max-width:560px;max-height:calc(100vh - 32px);overflow-y:auto;border-radius:14px;padding:22px 22px 20px;position:relative;font-family:'Poppins','Noto Sans Ethiopic',Arial,sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+        #orderOverlay .ord-x{position:absolute;top:14px;right:14px;width:34px;height:34px;border:none;background:transparent;font-size:1.7rem;line-height:1;color:#333;cursor:pointer;border-radius:50%}
+        #orderOverlay .ord-x:hover{background:#f1f1f1}
+        #orderOverlay h2{margin:0 36px 4px 0;font-size:1.15rem;font-weight:700;line-height:1.35}
+        #orderOverlay .ord-sub{margin:0 0 14px;font-size:.84rem;color:#555;line-height:1.5}
+        #orderOverlay .ord-item{display:flex;gap:12px;align-items:center;padding:14px 0;border-top:1px solid #e5e5e5;border-bottom:1px solid #e5e5e5;margin-bottom:14px}
+        #orderOverlay .ord-thumb{position:relative;flex:0 0 auto;width:64px;height:64px}
+        #orderOverlay .ord-thumb img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid #e5e5e5;background:#f4f4f4}
+        #orderOverlay .ord-thumb b{position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#666;color:#fff;font-size:.72rem;display:flex;align-items:center;justify-content:center}
+        #orderOverlay .ord-info{flex:1;min-width:0}
+        #orderOverlay .ord-info strong{display:block;font-size:.92rem;line-height:1.3;overflow-wrap:anywhere}
+        #orderOverlay .ord-info small{display:block;color:#777;font-size:.78rem;margin-top:2px}
+        #orderOverlay .ord-price{font-weight:700;font-size:.95rem;white-space:nowrap}
+        #orderOverlay .ord-qty{display:inline-flex;align-items:center;margin-top:6px;border:1px solid #d6d6d6;border-radius:8px;overflow:hidden}
+        #orderOverlay .ord-qty button{width:32px;height:30px;border:none;background:#fff;font-size:1.05rem;cursor:pointer}
+        #orderOverlay .ord-qty button:hover{background:#f1f1f1}
+        #orderOverlay .ord-qty span{min-width:30px;text-align:center;font-weight:700;font-size:.88rem}
+        #orderOverlay .ord-total{border:1px solid #e0e0e0;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+        #orderOverlay .ord-total div{display:flex;justify-content:space-between;align-items:baseline;font-size:.9rem}
+        #orderOverlay .ord-total .grand{margin-top:8px;padding-top:8px;border-top:1px solid #e8e8e8;font-weight:700;font-size:1.05rem}
+        #orderOverlay .ord-row{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;margin-bottom:12px}
+        #orderOverlay .ord-row label{font-weight:700;font-size:.86rem;line-height:1.3}
+        #orderOverlay .ord-row label i{color:#d93025;font-style:normal;margin-left:2px}
+        #orderOverlay .ord-row input{width:100%;box-sizing:border-box;padding:12px 12px;border:1px solid #d3d3d3;border-radius:8px;font:400 .92rem 'Poppins','Noto Sans Ethiopic',Arial,sans-serif;background:#fff;min-width:0}
+        #orderOverlay .ord-row input:focus{outline:2px solid #922b27;outline-offset:0;border-color:#922b27}
+        #orderOverlay .ord-row input.bad{border-color:#d93025;background:#fff6f5}
+        #orderOverlay .ord-note{background:#f2ece4;border-left:4px solid #b5352f;border-radius:6px;padding:12px 14px;margin:4px 0 16px;font-size:.82rem;line-height:1.6}
+        #orderOverlay .ord-err{display:none;background:#fff0ef;border:1px solid #f1b9b5;color:#a3201a;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:.84rem}
+        #orderOverlay .ord-go{width:100%;border:none;border-radius:8px;background:#161616;color:#fff;padding:14px 12px;cursor:pointer;font-family:'Poppins','Noto Sans Ethiopic',Arial,sans-serif;line-height:1.45}
+        #orderOverlay .ord-go b{display:block;font-size:.98rem}
+        #orderOverlay .ord-go small{display:block;opacity:.85;font-size:.8rem}
+        #orderOverlay .ord-go:disabled{opacity:.6;cursor:wait}
+        #orderOverlay .ord-done{text-align:center;padding:10px 4px 4px}
+        #orderOverlay .ord-done .tick{width:64px;height:64px;border-radius:50%;background:#e7f8ee;color:#1fa95a;font-size:1.9rem;display:flex;align-items:center;justify-content:center;margin:6px auto 12px}
+        #orderOverlay .ord-done h2{margin:0 0 6px}
+        #orderOverlay .ord-ref{display:inline-block;margin:6px 0 12px;padding:4px 12px;background:#f1f1f1;border-radius:20px;font-weight:700;font-size:.84rem;letter-spacing:.04em}
+        #orderOverlay .ord-wa{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;padding:13px;border-radius:8px;background:#25d366;color:#fff;font-weight:700;text-decoration:none;margin-bottom:8px}
+        #orderOverlay .ord-ghost{width:100%;padding:12px;border-radius:8px;border:1.5px solid #ddd;background:#fff;font-weight:600;cursor:pointer;font-family:inherit}
+        @media (max-width:520px){
+          #orderOverlay{padding:0;align-items:flex-end}
+          #orderOverlay .ord-sheet{max-width:none;max-height:94vh;border-radius:16px 16px 0 0;padding:20px 16px 18px}
+          #orderOverlay .ord-row{grid-template-columns:1fr;gap:5px}
+        }
+        /* The detail view shows the WHOLE description: no auto-scrolling, no 90px clip */
+        #productModal .anim-desc-wrap{max-height:none!important;overflow:visible!important}
+        #productModal .anim-desc-wrap::after{display:none!important}
+        #productModal .anim-desc-inner{animation:none!important;transform:none!important}
+        `;
+        document.head.appendChild(st);
+    }
+
+    window.closeOrderForm = function () {
+        const o = document.getElementById('orderOverlay');
+        if (o) o.remove();
+        document.removeEventListener('keydown', onKey);
+    };
+    function onKey(e) { if (e.key === 'Escape') window.closeOrderForm(); }
+
+    window.openOrderForm = function () {
+        const product = (typeof currentProduct !== 'undefined') ? currentProduct : null;
+        if (!product) return;
+        if (product.stock_status === 'out_of_stock') return;
+        injectStyles();
+        window.closeOrderForm();
+
+        const saved = loadSaved();
+        const maxQty = Math.max(1, Math.min(10, parseInt(product.quantity, 10) || 10));
+        const price = Number(product.price) > 0 ? Number(product.price) : null;
+        const sub = product.subcategory || product.category || '';
+        let qty = 1;
+
+        const ov = document.createElement('div');
+        ov.id = 'orderOverlay';
+        ov.setAttribute('role', 'dialog');
+        ov.setAttribute('aria-modal', 'true');
+        ov.setAttribute('aria-labelledby', 'ordTitle');
+        ov.innerHTML = `
+          <div class="ord-sheet">
+            <button type="button" class="ord-x" aria-label="Close" data-close>&times;</button>
+            <div id="ordForm">
+              <h2 id="ordTitle">ትዕዛዝዎን ይላኩልን <span style="font-weight:500;color:#666;font-size:.9rem;display:block">Send your order</span></h2>
+              <p class="ord-sub">መረጃዎን ይሙሉ፤ ሻጩ ትዕዛዝዎን ለማረጋገጥ ይደውልልዎታል። <br>Fill in your details and the seller will call you to confirm.</p>
+              <div class="ord-item">
+                <div class="ord-thumb"><img src="${escapeHtml(product.image || '')}" alt="" onerror="this.style.visibility='hidden'"><b id="ordBadge">1</b></div>
+                <div class="ord-info">
+                  <strong>${escapeHtml(product.name)}</strong>
+                  <small>${escapeHtml(sub)}</small>
+                  <div class="ord-qty" aria-label="Quantity"><button type="button" data-q="-1" aria-label="Less">−</button><span id="ordQty">1</span><button type="button" data-q="1" aria-label="More">+</button></div>
+                </div>
+                <div class="ord-price">${price ? money(price) : 'Negotiable'}</div>
+              </div>
+              <div class="ord-total">
+                <div><span>Subtotal</span><span id="ordSub">${price ? money(price) : '—'}</span></div>
+                <div class="grand"><span>Total</span><span id="ordTot">${price ? money(price) : 'Seller will confirm'}</span></div>
+              </div>
+              <div class="ord-row"><label for="ordName">ስም/Name<i>*</i></label><input id="ordName" type="text" maxlength="100" autocomplete="name" placeholder="ስም/Name" value="${escapeHtml(saved.name || '')}"></div>
+              <div class="ord-row"><label for="ordPhone">ስልክ/Phone<i>*</i></label><input id="ordPhone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="ሊደወልልዎት የሚችል ቁጥር" value="${escapeHtml(saved.phone || '')}"></div>
+              <div class="ord-row"><label for="ordCity">ከተማ/City<i>*</i></label><input id="ordCity" type="text" maxlength="100" autocomplete="address-level2" placeholder="ለምሳሌ፦ አዲስ አበባ / አዳማ" value="${escapeHtml(saved.city || '')}"></div>
+              <div class="ord-row"><label for="ordAddr">ሰፈር / አቅራቢያ ያለ ታዋቂ ቦታ<i>*</i></label><input id="ordAddr" type="text" maxlength="300" autocomplete="street-address" placeholder="ለምሳሌ፦ ቦሌ፣ ከመድኃኒዓለም አጠገብ" value="${escapeHtml(saved.address || '')}"></div>
+              <div class="ord-note">ሻጩ ትዕዛዝዎን ለማረጋገጥ ይደውልልዎታል። እቃውን ሳያዩ ክፍያ አይፈጽሙ።<br><span style="color:#666">The seller will contact you to confirm. Don't pay before you have seen the item.</span></div>
+              <div class="ord-err" id="ordErr" role="alert"></div>
+              <button type="button" class="ord-go" id="ordGo"><b>ትዕዛዝን ላክ / Send order</b><small>ሻጩ ለማረጋገጥ ይደውልልዎታል</small></button>
+            </div>
+          </div>`;
+        document.body.appendChild(ov);
+        document.addEventListener('keydown', onKey);
+
+        const $ = (id) => ov.querySelector('#' + id);
+        ov.addEventListener('click', (e) => {
+            if (e.target === ov || e.target.hasAttribute('data-close')) window.closeOrderForm();
+            const q = e.target.getAttribute && e.target.getAttribute('data-q');
+            if (q) {
+                qty = Math.min(maxQty, Math.max(1, qty + parseInt(q, 10)));
+                $('ordQty').textContent = qty; $('ordBadge').textContent = qty;
+                if (price) { $('ordSub').textContent = money(price * qty); $('ordTot').textContent = money(price * qty); }
+            }
+        });
+        setTimeout(() => { const f = $('ordName'); if (f && !f.value) f.focus(); }, 60);
+        ov.addEventListener('input', (e) => { if (e.target.classList) e.target.classList.remove('bad'); const x = ov.querySelector('#ordErr'); if (x) x.style.display = 'none'; });
+
+        const err = (msg) => { const e = $('ordErr'); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; };
+
+        $('ordGo').addEventListener('click', async () => {
+            err('');
+            const vals = { name: $('ordName').value.trim(), phone: $('ordPhone').value.trim(), city: $('ordCity').value.trim(), address: $('ordAddr').value.trim() };
+            const ids = { name: 'ordName', phone: 'ordPhone', city: 'ordCity', address: 'ordAddr' };
+            Object.values(ids).forEach(i => $(i).classList.remove('bad'));
+            const digits = vals.phone.replace(/\D/g, '');
+            let bad = null;
+            if (vals.name.length < 2) bad = 'name';
+            else if (digits.length < 9 || digits.length > 15) bad = 'phone';
+            else if (vals.city.length < 2) bad = 'city';
+            else if (vals.address.length < 2) bad = 'address';
+            if (bad) {
+                $(ids[bad]).classList.add('bad'); $(ids[bad]).focus();
+                err(bad === 'phone' ? 'Please enter a phone number the seller can call (9–15 digits). / ትክክለኛ ስልክ ቁጥር ያስገቡ።' : 'Please fill in all fields marked *. / እባክዎ ሁሉንም ኮከብ (*) ያላቸውን ቦታዎች ይሙሉ።');
+                return;
+            }
+
+            const go = $('ordGo'); go.disabled = true;
+            go.innerHTML = '<b><i class="fas fa-circle-notch fa-spin"></i> Sending…</b>';
+            saveInfo(vals);
+
+            // Open the WhatsApp tab inside the tap itself, so phone browsers do not block it
+            const phone = sellerPhone(product);
+            let waWin = null;
+            if (phone) { try { waWin = window.open('', '_blank'); } catch (e) { waWin = null; } }
+
+            const orderId = uuid();
+            let saved = true, msg = '';
+            try {
+                const { error } = await _supabase.from('marketplace_orders').insert({
+                    id: orderId, product_id: product.id, quantity: qty,
+                    buyer_name: vals.name, buyer_phone: vals.phone, city: vals.city, address: vals.address
+                });
+                if (error) { throw error; }
+            } catch (e) {
+                // P0001 = our own friendly validation message (stock, rate limit, bad field): show it and stop
+                if (e && e.code === 'P0001') { msg = e.message; }
+                else { saved = false; console.warn('Order not saved:', e); }
+            }
+            if (msg) {
+                if (waWin) try { waWin.close(); } catch (e) {}
+                err(msg);
+                go.disabled = false; go.innerHTML = '<b>ትዕዛዝን ላክ / Send order</b><small>ሻጩ ለማረጋገጥ ይደውልልዎታል</small>';
+                return;
+            }
+
+            const ref = orderId.slice(0, 8).toUpperCase();
+            const base = location.href.split('?')[0].split('#')[0].replace(/[^/]*$/, '');
+            const lines = [
+                'New order from WanaGebya' + (saved ? ' (#' + ref + ')' : ''),
+                'Item: ' + product.name,
+                'Quantity: ' + qty,
+                price ? 'Total: ' + (price * qty).toLocaleString() + ' ETB' : 'Price: Negotiable',
+                'Name: ' + vals.name,
+                'Phone: ' + vals.phone,
+                'City: ' + vals.city,
+                'Address: ' + vals.address,
+                'Link: ' + base + 'product.html?id=' + product.id
+            ];
+            const waUrl = phone ? 'https://wa.me/' + phone + '?text=' + encodeURIComponent(lines.join('\n')) : '';
+            if (!saved && !waUrl) {
+                err('Could not send your order. Please try again, or call the seller. / ትዕዛዙ አልተላከም፤ እባክዎ እንደገና ይሞክሩ ወይም ሻጩን ይደውሉ።');
+                go.disabled = false; go.innerHTML = '<b>ትዕዛዝን ላክ / Send order</b><small>ሻጩ ለማረጋገጥ ይደውልልዎታል</small>';
+                return;
+            }
+            if (waWin && waUrl) { try { waWin.location.href = waUrl; } catch (e) { waWin = null; } }
+
+            $('ordForm').innerHTML = `
+              <div class="ord-done">
+                <div class="tick"><i class="fas fa-check"></i></div>
+                <h2>${saved ? 'ትዕዛዝዎ ተልኳል! <span style="display:block;font-weight:500;color:#666;font-size:.9rem">Your order was sent</span>' : 'Almost done'}</h2>
+                ${saved ? '<div class="ord-ref">#' + ref + '</div>' : ''}
+                <p class="ord-sub">${saved
+                    ? 'ሻጩ ትዕዛዝዎን ለማረጋገጥ ይደውልልዎታል።<br>The seller will call you to confirm your order.'
+                    : 'We could not save the order on the site, so please send it to the seller on WhatsApp below.'}</p>
+                ${waUrl ? '<a class="ord-wa" href="' + waUrl + '" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> ' + (waWin ? 'Send again on WhatsApp' : 'Send to seller on WhatsApp') + '</a>' : ''}
+                <button type="button" class="ord-ghost" data-close>Continue shopping</button>
+              </div>`;
+        });
+    };
 })();
