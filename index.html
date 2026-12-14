@@ -994,6 +994,40 @@
         .card-img-container .view-btn { pointer-events:auto; background:#fff; color:#0A291A; border:0; border-radius:999px; padding:7px 16px; font-weight:700; font-size:12px; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,.2); }
         @media (hover: none) { .card-img-container .image-overlay { display:none; } }
     </style>
+
+    <style id="category-ui">
+        /* ── Categories: icon tiles, expandable subcategories (desktop), chip rows (phone) ── */
+        .wg-sidebar .filter-btn { gap:11px !important; padding:8px 14px 8px 12px !important; }
+        .wg-sidebar .filter-btn .cat-ico { width:30px; height:30px; border-radius:9px; background:#f3f5f3; display:inline-flex; align-items:center; justify-content:center; font-size:1rem; line-height:1; flex-shrink:0; color:#4b5563; transition:background .15s; }
+        .wg-sidebar .filter-btn .cat-ico i { width:auto !important; font-size:.88rem !important; color:inherit; }
+        .wg-sidebar .filter-btn:hover .cat-ico { background:#e8f1ec; }
+        .wg-sidebar .filter-btn.active .cat-ico { background:#FFF1D0; color:#0A291A; }
+        .wg-sidebar .filter-btn .cat-name { flex:1; min-width:0; line-height:1.25; }
+        .wg-sidebar .filter-btn .cat-chev { margin-left:auto; width:auto !important; font-size:.85rem !important; color:#9ca3af !important; transition:transform .2s; }
+        .wg-sidebar .filter-btn[aria-expanded="true"] .cat-chev { transform:rotate(90deg); color:#0A291A !important; }
+
+        .cat-subs { display:none; margin:2px 12px 8px 27px; padding:2px 0 2px 12px; border-left:2px solid #e3ece6; }
+        .cat-subs.open { display:block; animation:catFade .18s ease; }
+        @keyframes catFade { from { opacity:0; transform:translateY(-4px); } to { opacity:1; transform:none; } }
+        .cat-subs .sub-item { display:block; width:100%; text-align:left; background:none; border:0; border-radius:8px; padding:7px 10px; margin:1px 0; font:inherit; font-size:.84rem; color:#4b5563; cursor:pointer; transition:background .12s, color .12s; }
+        .cat-subs .sub-item:hover { background:#f4f8f5; color:#0A291A; }
+        .cat-subs .sub-item.active { background:#FFF1D0; color:#0A291A; font-weight:700; }
+
+        .mobile-subrow { display:none; }
+        @media (max-width: 768px) {
+            .cat-subs { display:none !important; }
+            .wg-sidebar .filter-btn .cat-chev { display:none; }
+            .wg-sidebar .filter-btn { gap:6px !important; }
+            .wg-sidebar .filter-btn .cat-ico { width:auto; height:auto; background:none !important; font-size:.95rem; }
+            .wg-sidebar .filter-btn.active .cat-ico { color:#fff; }
+            .wg-sidebar .filter-btn .cat-name { flex:0 0 auto; }
+            .wg-sidebar .filter-bar { -webkit-mask-image:linear-gradient(90deg,#000 90%,transparent); mask-image:linear-gradient(90deg,#000 90%,transparent); }
+            .mobile-subrow:not([hidden]) { display:flex; gap:8px; overflow-x:auto; padding:0 12px 12px; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+            .mobile-subrow::-webkit-scrollbar { display:none; }
+            .msub { flex:0 0 auto; border:1.5px solid #c8e6c9; background:#fff; color:#0A291A; border-radius:20px; padding:7px 14px; font:inherit; font-size:.78rem; font-weight:600; white-space:nowrap; cursor:pointer; }
+            .msub.active { background:#F5A623; border-color:#0A291A; color:#1a1a1a; }
+        }
+    </style>
 </head>
 
 <body>
@@ -1425,12 +1459,12 @@
                 <span>Categories</span>
             </div>
             <div class="filter-bar" id="filterBar">
-                <button class="filter-btn active" data-category="All" data-am="ሁሉም" onclick="window.filterCategory('All', this)">
-                    <span class="chip-emoji">🏠</span> <span>All</span>
+                <button class="filter-btn active" data-category="All" onclick="window.filterCategory('All', this)">
+                    <span class="cat-ico chip-emoji">🏠</span> <span class="cat-name" data-am="ሁሉም">All</span>
                 </button>
-                <button class="filter-btn sponsor-filter" id="featuredFilterBtn" data-am="ልዩ ዕቃዎች" onclick="window.filterSponsored()">
-                    <i class="fas fa-star" style="color:#f1c40f;"></i>
-                    <span data-am="ልዩ">Featured</span>
+                <button class="filter-btn sponsor-filter" id="featuredFilterBtn" onclick="window.filterSponsored()">
+                    <span class="cat-ico"><i class="fas fa-star" style="color:#f1c40f;"></i></span>
+                    <span class="cat-name" data-am="ልዩ">Featured</span>
                 </button>
                 <!-- Dynamic categories injected here -->
             </div>
@@ -2260,62 +2294,124 @@
                 bar.querySelectorAll('.filter-btn-dynamic').forEach(b => b.remove());
 
                 cats.forEach(cat => {
-                    const rawIcon  = (cat.icon || '').trim();
-                    const iconHtml = rawIcon
-                        ? (rawIcon.startsWith('fa')
-                            ? `<i class="${rawIcon}" style="font-size:11px;"></i> `
-                            : `${rawIcon} `)
-                        : '';
+                    const subs    = cat.subcategories || [];
+                    const hasSubs = subs.length > 0;
 
                     const btn = document.createElement('button');
-                    btn.className            = 'filter-btn filter-btn-dynamic';
-                    btn.dataset.category     = cat.name;
-                    btn.dataset.am           = cat.amharic_name || cat.name;
-                    btn.innerHTML            = iconHtml + cat.name;
+                    btn.className        = 'filter-btn filter-btn-dynamic';
+                    btn.dataset.category = cat.name;
+                    btn.setAttribute('aria-expanded', 'false');
+                    btn.innerHTML = '<span class="cat-ico">' + _catIcon(cat.icon) + '</span>'
+                        + '<span class="cat-name" data-am="' + _esc(cat.amharic_name || cat.name) + '">' + _esc(cat.name) + '</span>'
+                        + (hasSubs ? '<i class="fas fa-angle-right cat-chev" aria-hidden="true"></i>' : '');
 
-                    const hasSubs = (cat.subcategories || []).length > 0;
-
-                    // ── Hover: show dropdown ──────────────────────
-                    if (hasSubs) {
-                        btn.addEventListener('mouseenter', function () {
-                            clearTimeout(_subcatHideTimer);
-                            _positionAndShowDropdown(cat, btn);
-                        });
-                        btn.addEventListener('mouseleave', function () {
-                            _subcatHideTimer = setTimeout(_hideSubcatDropdown, 180);
-                        });
-                        // Small chevron hint
-                        btn.innerHTML += ' <i class="fas fa-chevron-down" style="font-size:8px;opacity:0.6;margin-left:2px;"></i>';
-                    }
-
-                    // ── Click: filter products ────────────────────
                     btn.addEventListener('click', function () {
+                        const wasOpen = btn.getAttribute('aria-expanded') === 'true';
                         if (typeof window.filterCategory === 'function') window.filterCategory(cat.name, this);
-                        // On mobile (touch), also show dropdown on click
-                        if (hasSubs && window.matchMedia('(max-width:640px)').matches) {
-                            _positionAndShowDropdown(cat, btn);
-                        }
+                        if (!hasSubs) { _closeAllSubs(); return; }
+                        // Desktop: clicking the open category again folds it. Mobile: sub-row stays for the chosen category.
+                        if (wasOpen && !_isMobileCats()) _closeAllSubs(); else _openSubs(cat, btn);
+                        if (_isMobileCats()) btn.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
                     });
-
                     bar.appendChild(btn);
+
+                    if (hasSubs) {
+                        // Desktop accordion list (indented under the category)
+                        const list = document.createElement('div');
+                        list.className = 'cat-subs';
+                        list.dataset.forCategory = cat.name;
+                        list.setAttribute('role', 'group');
+                        list.setAttribute('aria-label', cat.name + ' subcategories');
+                        list.appendChild(_subItem('sub-item', null, cat));
+                        subs.forEach(sub => list.appendChild(_subItem('sub-item', sub, cat)));
+                        bar.appendChild(list);
+                    }
                 });
 
-                // All button: hide dropdown, reset filter
-                bar.querySelector('[data-category="All"]').addEventListener('click', function () {
-                    if (typeof window.filterCategory === 'function') window.filterCategory('All', this);
-                    _hideSubcatDropdown();
+                // One delegated listener: All / Featured fold any open subcategory list
+                bar.addEventListener('click', function (e) {
+                    if (e.target.closest('[data-category="All"], #featuredFilterBtn')) _closeAllSubs();
                 });
 
-                // Keep dropdown open when mouse moves into it
-                const dropdown = document.getElementById('subcatDropdown');
-                dropdown.addEventListener('mouseenter', () => clearTimeout(_subcatHideTimer));
-                dropdown.addEventListener('mouseleave', () => {
-                    _subcatHideTimer = setTimeout(_hideSubcatDropdown, 180);
-                });
+                // Keep a mobile sub-row container right under the category strip
+                if (!document.getElementById('mobileSubRow')) {
+                    const row = document.createElement('div');
+                    row.id = 'mobileSubRow';
+                    row.className = 'mobile-subrow';
+                    row.hidden = true;
+                    bar.parentNode.appendChild(row);
+                }
 
             } catch (e) {
                 console.warn('Category load failed, using defaults:', e);
                 _injectDefaultFilters(bar);
+            }
+        }
+
+        // ── Category UI helpers (accordion on desktop, chip rows on phones) ──
+        const _esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const _isMobileCats = () => window.matchMedia('(max-width:768px)').matches;
+
+        // One clean icon per category: first emoji only (long emoji strings broke the layout), or a Font Awesome icon
+        function _catIcon(raw) {
+            raw = (raw || '').trim();
+            if (!raw) return '<i class="fas fa-tag"></i>';
+            if (raw.startsWith('fa')) return '<i class="' + _esc(raw) + '"></i>';
+            let first = raw;
+            if (window.Intl && Intl.Segmenter) {
+                const it = new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(raw)[Symbol.iterator]().next();
+                if (it && it.value) first = it.value.segment;
+            } else { first = Array.from(raw)[0]; }
+            return '<span class="cat-emoji">' + _esc(first) + '</span>';
+        }
+
+        function _subItem(cls, sub, cat) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = cls;
+            const label = sub ? sub.name : ('All ' + cat.name);
+            b.innerHTML = '<span data-am="' + _esc(sub ? (sub.amharic_name || sub.name) : ('ሁሉም ' + (cat.amharic_name || cat.name))) + '">' + _esc(label) + '</span>';
+            b.dataset.sub = sub ? sub.name : '';
+            b.addEventListener('click', function (e) { e.stopPropagation(); _selectSub(cat, sub); });
+            return b;
+        }
+
+        function _selectSub(cat, sub) {
+            window.currentCategory    = cat.name;
+            window.currentSubcategory = sub ? sub.name : null;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            const parentBtn = document.querySelector('.filter-btn[data-category="' + cat.name.replace(/"/g, '\\"') + '"]');
+            if (parentBtn) parentBtn.classList.add('active');
+            document.querySelectorAll('.sub-item, .msub').forEach(b => {
+                const same = (b.dataset.cat ? b.dataset.cat === cat.name : (b.closest('.cat-subs') || {dataset:{}}).dataset.forCategory === cat.name);
+                b.classList.toggle('active', same && b.dataset.sub === (sub ? sub.name : ''));
+            });
+            if (sub) window.fetchProductsBySubcat(cat.name, sub.name); else window.fetchProducts(cat.name);
+        }
+
+        function _closeAllSubs() {
+            document.querySelectorAll('#filterBar .filter-btn[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+            document.querySelectorAll('.cat-subs.open').forEach(l => l.classList.remove('open'));
+            const row = document.getElementById('mobileSubRow');
+            if (row) { row.hidden = true; row.innerHTML = ''; }
+        }
+
+        function _openSubs(cat, btn) {
+            _closeAllSubs();
+            btn.setAttribute('aria-expanded', 'true');
+            const list = document.querySelector('.cat-subs[data-for-category="' + cat.name.replace(/"/g, '\\"') + '"]');
+            if (list) {
+                list.classList.add('open');
+                list.querySelectorAll('.sub-item').forEach(b => b.classList.toggle('active', b.dataset.sub === ''));
+            }
+            // Phone: chip row under the category strip
+            const row = document.getElementById('mobileSubRow');
+            if (row) {
+                row.innerHTML = '';
+                row.appendChild(_subItem('msub', null, cat)).dataset.cat = cat.name;
+                (cat.subcategories || []).forEach(sub => { row.appendChild(_subItem('msub', sub, cat)).dataset.cat = cat.name; });
+                row.querySelectorAll('.msub').forEach(b => b.classList.toggle('active', b.dataset.sub === ''));
+                row.hidden = false;
             }
         }
 
