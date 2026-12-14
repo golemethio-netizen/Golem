@@ -130,6 +130,9 @@
             <button id="myFavoritesTabBtn" onclick="window.switchMyItemsTab('favorites')" style="padding:10px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:600; font-size:0.9rem; background:#f0f0f0; color:#555;">
                 <i class="fas fa-heart" style="color:#ff4757;"></i> My Favorites
             </button>
+            <button id="myOrdersTabBtn" onclick="window.switchMyItemsTab('orders')" style="padding:10px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:600; font-size:0.9rem; background:#f0f0f0; color:#555;">
+                <i class="fas fa-shopping-bag" style="color:#922b27;"></i> Orders <span id="ordersNewBadge" style="display:none; background:#ff4757; color:#fff; border-radius:10px; padding:1px 8px; font-size:0.75rem; margin-left:4px;">0</span>
+            </button>
         </div>
 
         <div id="myItemsGrid" class="masonry-wrapper">
@@ -138,6 +141,8 @@
                 <p style="margin-top: 10px; font-weight: 600;">Loading your items...</p>
             </div>
         </div>
+
+        <div id="ordersGrid" style="display:none;"></div>
 
         <div id="favoritesGrid" class="masonry-wrapper" style="display:none;">
             <div class="loading-spinner" style="text-align: center; padding: 50px; grid-column: 1 / -1; color: #0A291A;">
@@ -543,27 +548,91 @@
             }
             window._myItemsUserId = user.id;
             loadMyItems(user.id);
+            countNewOrders(user.id);
             loadEditCategories(); // load dynamic cats for edit modal
         });
 
         window.switchMyItemsTab = function(tab) {
-            const itemsGrid = document.getElementById('myItemsGrid');
-            const favGrid = document.getElementById('favoritesGrid');
-            const itemsBtn = document.getElementById('myItemsTabBtn');
-            const favBtn = document.getElementById('myFavoritesTabBtn');
+            const grids = { items: 'myItemsGrid', favorites: 'favoritesGrid', orders: 'ordersGrid' };
+            const btns  = { items: 'myItemsTabBtn', favorites: 'myFavoritesTabBtn', orders: 'myOrdersTabBtn' };
+            Object.keys(grids).forEach(k => {
+                const g = document.getElementById(grids[k]); const b = document.getElementById(btns[k]);
+                const on = (k === tab);
+                if (g) g.style.display = on ? '' : 'none';
+                if (b) { b.style.background = on ? '#0A291A' : '#f0f0f0'; b.style.color = on ? '#fff' : '#555'; }
+            });
+            if (tab === 'favorites') loadFavorites(window._myItemsUserId);
+            if (tab === 'orders') loadMyOrders(window._myItemsUserId);
+        };
 
-            if (tab === 'favorites') {
-                itemsGrid.style.display = 'none';
-                favGrid.style.display = '';
-                itemsBtn.style.background = '#f0f0f0'; itemsBtn.style.color = '#555';
-                favBtn.style.background = '#0A291A'; favBtn.style.color = '#fff';
-                loadFavorites(window._myItemsUserId);
-            } else {
-                favGrid.style.display = 'none';
-                itemsGrid.style.display = '';
-                favBtn.style.background = '#f0f0f0'; favBtn.style.color = '#555';
-                itemsBtn.style.background = '#0A291A'; itemsBtn.style.color = '#fff';
+        // ---------- ORDERS RECEIVED (table marketplace_orders) ----------
+        const ORDER_STATUS = {
+            new:       { label: 'New',       bg: '#fff3e0', fg: '#b45309' },
+            confirmed: { label: 'Confirmed', bg: '#e3f2fd', fg: '#0d5fa8' },
+            delivered: { label: 'Delivered', bg: '#e8f5e9', fg: '#1b7a3a' },
+            cancelled: { label: 'Cancelled', bg: '#f1f1f1', fg: '#666' }
+        };
+        function orderPhoneIntl(p) {
+            const d = String(p || '').replace(/\D/g, '');
+            return d.startsWith('0') ? '251' + d.substring(1) : d;
+        }
+        async function countNewOrders(userId) {
+            try {
+                const { count } = await _supabase.from('marketplace_orders').select('id', { count: 'exact', head: true }).eq('seller_id', userId).eq('status', 'new');
+                const b = document.getElementById('ordersNewBadge');
+                if (b && count) { b.textContent = count; b.style.display = 'inline-block'; }
+            } catch (e) { /* table not created yet: ignore */ }
+        }
+        async function loadMyOrders(userId) {
+            const box = document.getElementById('ordersGrid');
+            box.innerHTML = '<div style="text-align:center;padding:40px;color:#0A291A;"><i class="fas fa-circle-notch fa-spin fa-2x"></i></div>';
+            const { data, error } = await _supabase.from('marketplace_orders').select('*')
+                .eq('seller_id', userId).order('created_at', { ascending: false }).limit(200);
+            if (error) {
+                box.innerHTML = '<p style="padding:30px;text-align:center;color:#a3201a;">Orders are not available yet. (' + escapeHtml(error.message) + ')</p>';
+                return;
             }
+            if (!data || !data.length) {
+                box.innerHTML = '<div style="text-align:center;padding:50px 20px;color:#777;"><i class="fas fa-shopping-bag fa-2x" style="color:#ccc;"></i><p style="margin-top:12px;">No orders yet. When a customer taps <b>Place order</b> on your item, it appears here.</p></div>';
+                return;
+            }
+            box.innerHTML = data.map(o => {
+                const st = ORDER_STATUS[o.status] || ORDER_STATUS.new;
+                const ph = orderPhoneIntl(o.buyer_phone);
+                const when = new Date(o.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+                const msg = encodeURIComponent('Hello ' + o.buyer_name + ', this is about your order of ' + (o.product_name || 'the item') + ' on WanaGebya.');
+                const btn = (val, label, color) => o.status === val ? '' :
+                    '<button onclick="window.setOrderStatus(\'' + o.id + '\',\'' + val + '\')" style="padding:7px 12px;border:1.5px solid ' + color + ';background:#fff;color:' + color + ';border-radius:8px;font-weight:600;font-size:0.8rem;cursor:pointer;">' + label + '</button>';
+                return '<div style="background:#fff;border:1px solid #eee;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.04);">'
+                    + '<div style="display:flex;gap:12px;align-items:flex-start;">'
+                    +   '<img src="' + escapeHtml(o.product_image || '') + '" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:8px;background:#f4f4f4;flex:0 0 auto;" onerror="this.style.visibility=\'hidden\'">'
+                    +   '<div style="flex:1;min-width:0;">'
+                    +     '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><strong style="overflow-wrap:anywhere;">' + escapeHtml(o.product_name || 'Item') + '</strong>'
+                    +     '<span style="background:' + st.bg + ';color:' + st.fg + ';padding:2px 10px;border-radius:12px;font-size:0.75rem;font-weight:700;">' + st.label + '</span></div>'
+                    +     '<div style="color:#555;font-size:0.85rem;margin-top:3px;">Qty ' + o.quantity + (o.total ? ' · <b>' + Number(o.total).toLocaleString() + ' ETB</b>' : ' · Price negotiable') + ' · #' + String(o.id).slice(0, 8).toUpperCase() + '</div>'
+                    +     '<div style="color:#999;font-size:0.78rem;">' + escapeHtml(when) + '</div>'
+                    +   '</div></div>'
+                    + '<div style="margin-top:10px;padding:10px 12px;background:#f9f9f9;border-radius:8px;font-size:0.88rem;line-height:1.6;">'
+                    +   '<div><i class="fas fa-user" style="width:18px;color:#888;"></i> ' + escapeHtml(o.buyer_name) + '</div>'
+                    +   '<div><i class="fas fa-phone" style="width:18px;color:#888;"></i> <a href="tel:+' + ph + '">' + escapeHtml(o.buyer_phone) + '</a></div>'
+                    +   '<div><i class="fas fa-map-marker-alt" style="width:18px;color:#888;"></i> ' + escapeHtml(o.city) + ' — ' + escapeHtml(o.address) + '</div>'
+                    + '</div>'
+                    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'
+                    +   '<a href="tel:+' + ph + '" style="padding:7px 12px;background:#333;color:#fff;border-radius:8px;text-decoration:none;font-size:0.8rem;font-weight:600;"><i class="fas fa-phone"></i> Call</a>'
+                    +   '<a href="https://wa.me/' + ph + '?text=' + msg + '" target="_blank" rel="noopener" style="padding:7px 12px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-size:0.8rem;font-weight:600;"><i class="fab fa-whatsapp"></i> WhatsApp</a>'
+                    +   btn('confirmed', 'Mark confirmed', '#0d5fa8') + btn('delivered', 'Mark delivered', '#1b7a3a') + btn('cancelled', 'Cancel', '#a3201a')
+                    + '</div></div>';
+            }).join('');
+        }
+        window.setOrderStatus = async function(id, status) {
+            const { error } = await _supabase.from('marketplace_orders').update({ status }).eq('id', id);
+            if (error) { alert('Could not update the order: ' + error.message); return; }
+            loadMyOrders(window._myItemsUserId);
+            countNewOrders(window._myItemsUserId).then(() => {
+                // hide the badge when nothing is new any more
+                _supabase.from('marketplace_orders').select('id', { count: 'exact', head: true }).eq('seller_id', window._myItemsUserId).eq('status', 'new')
+                    .then(({ count }) => { const b = document.getElementById('ordersNewBadge'); if (b) b.style.display = count ? 'inline-block' : 'none'; if (b && count) b.textContent = count; });
+            });
         };
 
         async function loadFavorites(userId) {
