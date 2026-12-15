@@ -156,7 +156,7 @@ window.fetchProducts = async (category) => {
         console.error("Fetch error:", error.message);
         if (grid) {
             grid.innerHTML = `
-                <div style="text-align:center; grid-column:1/-1; padding:50px; color:#ff4757; background:#fff; border-radius:12px; border:1px solid #ff4757;">
+                <div style="text-align:center; grid-column:1/-1; padding:50px; color:#DC2626; background:#fff; border-radius:12px; border:1px solid #DC2626;">
                     <i class="fas fa-exclamation-triangle" style="font-size:30px; margin-bottom:10px;"></i>
                     <h3>Database Error</h3>
                     <p>${error.message}</p>
@@ -277,14 +277,14 @@ function renderProducts(products) {
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
                     ${jobType  ? `<span class="job-type-badge"><i class="fas fa-briefcase" style="font-size:9px;"></i>${escapeHtml(jobType)}</span>` : ''}
                     ${industry ? `<span class="job-tag blue">${escapeHtml(industry)}</span>` : ''}
-                    <span style="margin-left:auto; font-size:11px; color:${isVerified ? '#2ed573' : '#aaa'}; display:flex; align-items:center; gap:3px;">
+                    <span style="margin-left:auto; font-size:11px; color:${isVerified ? '#15803D' : '#aaa'}; display:flex; align-items:center; gap:3px;">
                         <i class="fas fa-check-circle"></i>${isVerified ? 'Verified' : 'Community'}
                     </span>
                 </div>
 
                 <div class="job-title">${escapeHtml(p.name)}</div>
                 <div class="job-company">
-                    <i class="fas fa-map-marker-alt" style="color:#ff4757; font-size:11px;"></i>
+                    <i class="fas fa-map-marker-alt" style="color:#DC2626; font-size:11px;"></i>
                     ${escapeHtml(p.location || 'Addis Ababa')}
                 </div>
 
@@ -352,9 +352,9 @@ function renderProducts(products) {
                 <div class="service-body">
                     <div class="service-name">${escapeHtml(p.name)}</div>
                     <div class="service-provider">
-                        <i class="fas fa-map-marker-alt" style="color:#ff4757; font-size:11px;"></i>
+                        <i class="fas fa-map-marker-alt" style="color:#DC2626; font-size:11px;"></i>
                         ${escapeHtml(p.location || 'Addis Ababa')}
-                        <span style="margin-left:auto; font-size:11px; color:${isVerified ? '#2ed573' : '#aaa'};">
+                        <span style="margin-left:auto; font-size:11px; color:${isVerified ? '#15803D' : '#aaa'};">
                             <i class="fas fa-check-circle"></i> ${isVerified ? 'Verified' : 'Community'}
                         </span>
                     </div>
@@ -415,8 +415,8 @@ function renderProducts(products) {
                 <h3 class="product-title">
                     ${escapeHtml(p.name)}
                     <span class="verification-wrapper" style="display:inline-flex; align-items:center; gap:5px; font-size:0.8rem; margin-left:5px;">
-                        <i class="fas fa-check-circle" style="color:${isVerified ? '#2ed573' : '#ccc'};"></i>
-                        <span style="color:${isVerified ? '#2ed573' : '#888'}; font-weight:normal;">
+                        <i class="fas fa-check-circle" style="color:${isVerified ? '#15803D' : '#ccc'};"></i>
+                        <span style="color:${isVerified ? '#15803D' : '#888'}; font-weight:normal;">
                             ${isVerified ? 'Verified' : 'Community'}
                         </span>
                     </span>
@@ -425,7 +425,7 @@ function renderProducts(products) {
                 <div class="product-price">${p.price?.toLocaleString()} ETB</div>
 
                 <div class="product-location" style="display:flex; align-items:center; gap:5px; font-size:0.85rem; color:#666; margin-top:5px;">
-                    <i class="fas fa-map-marker-alt" style="color:#ff4757;"></i>
+                    <i class="fas fa-map-marker-alt" style="color:#DC2626;"></i>
                     <span>${escapeHtml(p.location || 'Addis Ababa')}</span>
                 </div>
 
@@ -550,7 +550,7 @@ window.loadSponsor = async () => {
                     // Featured with no end date — show "Always On"
                     if (iconEl) iconEl.className = 'fas fa-infinity';
                     spanEl.textContent = 'Always On';
-                    cntEl.style.color  = '#2ed573';
+                    cntEl.style.color  = '#15803D';
                     cntEl.style.background    = 'rgba(46,213,115,0.08)';
                     cntEl.style.borderColor   = 'rgba(46,213,115,0.3)';
                     return;
@@ -603,8 +603,8 @@ window.loadSponsor = async () => {
                     if (progressEl && totalDuration > 0) {
                         const pct = Math.max(0, Math.min(100, (diff / totalDuration) * 100));
                         progressEl.style.width = pct + '%';
-                        progressEl.style.background = diff < 3600000 ? '#e53935'
-                            : diff < 86400000 ? '#F5A623' : '#2ed573';
+                        progressEl.style.background = diff < 3600000 ? '#DC2626'
+                            : diff < 86400000 ? '#F5A623' : '#15803D';
                     }
                 }
 
@@ -693,14 +693,14 @@ window.openProductDetailsSafe = (encodedData) => {
 function getStockBadge(stockStatus, quantity) {
     if (!stockStatus || stockStatus === 'in_stock') {
         const qty = quantity ? ' &nbsp;·&nbsp; <strong>' + quantity + ' left</strong>' : '';
-        return '<div style="display:inline-flex;align-items:center;gap:6px;background:#e8fdf5;border:1.5px solid #2ed573;border-radius:20px;padding:5px 14px;font-size:0.78rem;font-weight:700;color:#1a9c5c;margin-bottom:10px;">'
+        return '<div style="display:inline-flex;align-items:center;gap:6px;background:#DCFCE7;border:1.5px solid #15803D;border-radius:20px;padding:5px 14px;font-size:0.78rem;font-weight:700;color:#1a9c5c;margin-bottom:10px;">'
              + '<i class="fas fa-check-circle"></i> In Stock' + qty + '</div>';
     } else if (stockStatus === 'out_of_stock') {
-        return '<div style="display:inline-flex;align-items:center;gap:6px;background:#fff0f0;border:1.5px solid #ff4757;border-radius:20px;padding:5px 14px;font-size:0.78rem;font-weight:700;color:#ff4757;margin-bottom:10px;">'
+        return '<div style="display:inline-flex;align-items:center;gap:6px;background:#FEF2F2;border:1.5px solid #DC2626;border-radius:20px;padding:5px 14px;font-size:0.78rem;font-weight:700;color:#DC2626;margin-bottom:10px;">'
              + '<i class="fas fa-times-circle"></i> Out of Stock &nbsp;·&nbsp; <span style="font-weight:400;font-size:0.75rem;">Contact seller for availability</span></div>';
     } else if (stockStatus === 'limited') {
         const qty = quantity ? ' &nbsp;·&nbsp; <strong>Only ' + quantity + ' left!</strong>' : '';
-        return '<div style="display:inline-flex;align-items:center;gap:6px;background:#fff8e1;border:1.5px solid #F5A623;border-radius:20px;padding:5px 14px;font-size:0.78rem;font-weight:700;color:#F5A623;margin-bottom:10px;">'
+        return '<div style="display:inline-flex;align-items:center;gap:6px;background:#FFF4DC;border:1.5px solid #F5A623;border-radius:20px;padding:5px 14px;font-size:0.78rem;font-weight:700;color:#F5A623;margin-bottom:10px;">'
              + '<i class="fas fa-exclamation-triangle"></i> Limited Stock' + qty + '</div>';
     }
     return '';
@@ -712,7 +712,7 @@ function specCell(icon, label, value) {
          + '<div style="width:24px;height:24px;border-radius:6px;background:rgba(26,143,255,0.15);display:flex;align-items:center;justify-content:center;margin-bottom:6px;">'
          + '<i class="' + icon + '" style="font-size:0.7rem;color:#F5A623;"></i></div>'
          + '<div style="font-size:0.65rem;font-weight:700;letter-spacing:0.1em;color:#6b7280;text-transform:uppercase;margin-bottom:2px;">' + label + '</div>'
-         + '<div class="anim-spec-value" style="font-size:0.9rem;font-weight:600;color:#e2e8f0;">' + (value || '—') + '</div>'
+         + '<div class="anim-spec-value" style="font-size:0.9rem;font-weight:600;color:#E5E7EB;">' + (value || '—') + '</div>'
          + '</div>';
 }
 function miniBar(label, value) {
@@ -1042,7 +1042,7 @@ window.openProductModal = async (product) => {
         const style = document.createElement('style');
         style.id = 'jc-custom-styles';
         style.innerHTML = `
-        :root { --jc-accent: #e8321a; --jc-accent2: #f97316; --jc-accent-light: #fff4f2; --jc-dark-header: #1a1a1a; --jc-border: #e2e8f0; --jc-green: #2ed573; }
+        :root { --jc-accent: #DC2626; --jc-accent2: #f97316; --jc-accent-light: #FEF2F2; --jc-dark-header: #1a1a1a; --jc-border: #E5E7EB; --jc-green: #4ADE80; }
         .jc-card { width: 100%; background: #fff; border-radius: 18px; overflow: hidden; position: relative; text-align: left; font-family: 'Poppins', sans-serif;}
         .jc-watermark { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 10; overflow: hidden; transform: rotate(-25deg); }
         .jc-watermark-text { font-weight: 800; white-space: nowrap; font-size: 62px; color: rgba(232, 50, 26, 0.05); }
@@ -1058,7 +1058,7 @@ window.openProductModal = async (product) => {
         .jc-badge-stock { color: #4ade80; border: 1px solid rgba(74,222,128,0.4); background: rgba(74,222,128,0.08); font-size: 10.5px; font-weight: 700; padding: 4px 10px; border-radius: 6px; letter-spacing: 0.05em; }
         .jc-price-block { text-align: right; }
         .jc-price-old { font-size: 12px; color: #555; font-weight: 500; text-decoration: line-through; }
-        .jc-price-new { font-size: 1.05rem; font-weight: 700; color: #e53935; line-height: 1; font-variant-numeric: tabular-nums; }
+        .jc-price-new { font-size: 1.05rem; font-weight: 700; color: #DC2626; line-height: 1; font-variant-numeric: tabular-nums; }
         .jc-price-currency { font-size: 10px; color: #666; font-weight: 600; margin-top: 2px; }
         .jc-product-name { font-size: 22px; font-weight: 800; color: #fff; line-height: 1.1; margin-bottom: 5px; }
         .jc-product-sub { font-size: 12px; color: #8899aa; font-weight: 400; }
@@ -1072,7 +1072,7 @@ window.openProductModal = async (product) => {
         .jc-spec-cell:nth-child(odd) { border-right: 1px solid var(--jc-border); }
         .jc-spec-cell:nth-last-child(-n+2) { border-bottom: none; }
         .jc-spec-icon-wrap { width: 26px; height: 26px; border-radius: 6px; background: var(--jc-accent-light); display: flex; align-items: center; justify-content: center; margin-bottom: 7px; color: var(--jc-accent); font-size:12px; }
-        .jc-spec-label { font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase; }
+        .jc-spec-label { font-size: 9px; font-weight: 700; color: #9CA3AF; text-transform: uppercase; }
         .jc-spec-value { font-size: 13.5px; font-weight: 700; color: #12100e; }
         .jc-desc-area { padding: 15px 20px; font-size: 13px; color: #444; background: #fff; border-bottom: 1px solid var(--jc-border); line-height: 1.5; white-space: pre-wrap;}
         .jc-card-footer { padding: 13px 20px; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--jc-border); background: white; flex-wrap: wrap; gap:10px;}
@@ -1134,7 +1134,7 @@ window.openProductModal = async (product) => {
                     <div class="jc-header-top">
                         <div class="jc-badges">
                             <span class="jc-badge-stock">${isJob ? 'OPEN VACANCY' : 'AVAILABLE NOW'}</span>
-                            ${!isJob && product.stock_status === 'out_of_stock' ? '<span style="background:#ff4757;color:white;font-size:0.65rem;font-weight:800;padding:3px 9px;border-radius:10px;margin-left:5px;letter-spacing:0.05em;">OUT OF STOCK</span>' : ''}
+                            ${!isJob && product.stock_status === 'out_of_stock' ? '<span style="background:#DC2626;color:white;font-size:0.65rem;font-weight:800;padding:3px 9px;border-radius:10px;margin-left:5px;letter-spacing:0.05em;">OUT OF STOCK</span>' : ''}
                             ${!isJob && product.stock_status === 'limited' ? '<span style="background:#F5A623;color:white;font-size:0.65rem;font-weight:800;padding:3px 9px;border-radius:10px;margin-left:5px;letter-spacing:0.05em;">LIMITED' + (product.quantity ? ': ' + product.quantity + ' LEFT' : '') + '</span>' : ''}
                         </div>
                         <div class="jc-price-block">
@@ -1255,7 +1255,7 @@ window.openProductModal = async (product) => {
         const color    = specs['color'] || specs['colour'] || '';
         const subtitle = (brand ? brand + ' · ' : '') + (model ? model + ' · ' : '') + (product.subcategory || product.category);
 
-        const stockColor = (!product.stock_status || product.stock_status === 'in_stock') ? '#2ed573'
+        const stockColor = (!product.stock_status || product.stock_status === 'in_stock') ? '#4ADE80'
             : product.stock_status === 'limited' ? '#F5A623' : '#ef4444';
         const stockLabel = (!product.stock_status || product.stock_status === 'in_stock') ? 'IN STOCK'
             : product.stock_status === 'limited' ? 'LIMITED STOCK' : 'OUT OF STOCK';
@@ -1275,16 +1275,16 @@ window.openProductModal = async (product) => {
           + '<span style="display:inline-flex;align-items:center;gap:5px;background:' + stockColor + '22;border:1px solid ' + stockColor + ';border-radius:20px;padding:3px 10px;font-size:0.65rem;font-weight:800;color:' + stockColor + ';">'
           + '<span style="width:6px;height:6px;border-radius:50%;background:' + stockColor + ';"></span>' + stockLabel + '</span>'
           + '<div style="text-align:right;">'
-          + (product.price ? '<div style="font-size:1.05rem;font-weight:700;color:#e53935;font-variant-numeric:tabular-nums;">' + product.price.toLocaleString() + ' <span style="font-size:0.9rem;color:#e53935;">ETB</span></div>' : '<div style="font-size:1.05rem;color:#e53935;font-weight:700;">Negotiable</div>')
+          + (product.price ? '<div style="font-size:1.05rem;font-weight:700;color:#F87171;font-variant-numeric:tabular-nums;">' + product.price.toLocaleString() + ' <span style="font-size:0.9rem;color:#F87171;">ETB</span></div>' : '<div style="font-size:1.05rem;color:#F87171;font-weight:700;">Negotiable</div>')
           + '</div></div>'
           + '<div style="font-size:1.1rem;font-weight:700;color:white;margin-bottom:3px;">' + product.name + '</div>'
           + '<div style="font-size:0.8rem;color:#6b7280;">' + subtitle + '</div>'
           + '</div>'
           + '<div style="display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid rgba(255,255,255,0.06);">'
           + '<img src="' + avatarUrl + '" style="width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid #F5A623;flex-shrink:0;" onerror="this.src=&quot;https://ui-avatars.com/api/?name=Seller&background=1a8fff&color=fff&quot;">'
-          + '<div><div style="font-size:0.82rem;font-weight:700;color:#e2e8f0;">' + sellerName + '</div>'
+          + '<div><div style="font-size:0.82rem;font-weight:700;color:#E5E7EB;">' + sellerName + '</div>'
           + '<div style="font-size:0.72rem;color:#4a90d9;">📞 +' + intPhone + '</div></div>'
-          + (isVerified ? '<span style="margin-left:auto;font-size:0.68rem;color:#2ed573;background:rgba(34,197,94,0.1);border:1px solid #2ed573;border-radius:20px;padding:2px 8px;font-weight:700;"><i class="fas fa-check-circle"></i> Verified</span>' : '')
+          + (isVerified ? '<span style="margin-left:auto;font-size:0.68rem;color:#4ADE80;background:rgba(34,197,94,0.1);border:1px solid #4ADE80;border-radius:20px;padding:2px 8px;font-weight:700;"><i class="fas fa-check-circle"></i> Verified</span>' : '')
           + '</div>'
           + (!isMobile ? '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;">'
           + specCell('fas fa-microchip', 'Processor', cpu)
@@ -1321,7 +1321,7 @@ window.openProductModal = async (product) => {
           + '</div>' : '')
           + (introLines.length ? '<div style="padding:14px 20px;border-bottom:1px solid rgba(255,255,255,0.06);">'
           + '<div style="font-size:0.68rem;font-weight:700;color:#6b7280;letter-spacing:0.08em;text-transform:uppercase;margin-bottom:6px;">Description</div>'
-          + '<div class="anim-desc-wrap dark"><p class="anim-desc-inner" style=\\"font-size:0.82rem;color:#cbd5e1;line-height:1.6;margin:0;white-space:pre-wrap;\\">' + escapeHtml(introLines.join('\\n')) + '</p></div>'
+          + '<div class="anim-desc-wrap dark"><p class="anim-desc-inner" style=\\"font-size:0.82rem;color:#D1D5DB;line-height:1.6;margin:0;white-space:pre-wrap;\\">' + escapeHtml(introLines.join('\\n')) + '</p></div>'
           + '</div>' : '')
           + '<div style="padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.06);">'
           + window.orderBtnHTML(product, true)
@@ -1335,7 +1335,7 @@ window.openProductModal = async (product) => {
 
         modalContent.innerHTML =
             '<button onclick="window.closeProductModal()" style="position:absolute;top:14px;right:14px;z-index:99;background:rgba(255,255,255,0.15);border:none;color:white;width:34px;height:34px;border-radius:50%;font-size:1.3rem;cursor:pointer;display:flex;align-items:center;justify-content:center;">&times;</button>'
-          + '<div style="background:#0f1623;border-radius:18px;overflow:hidden;font-family:Poppins,Arial,sans-serif;">'
+          + '<div class="elec-card" style="background:#0f1623;border-radius:18px;overflow:hidden;font-family:Poppins,Arial,sans-serif;">'
           + '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:0;opacity:0.04;">'
           + '<div style="font-size:3.5rem;font-weight:900;color:white;">ዋና ገበያ</div>'
           + '<div style="font-size:1.2rem;color:white;">wanagebya.com</div>'
@@ -1365,19 +1365,19 @@ window.openProductModal = async (product) => {
             <div class="modal-body" style="padding: 20px 0 0; min-width: 0;">
                 <h2 style="font-size: 1.2rem; margin-bottom: 5px;">${escapeHtml(product.name)}</h2>
                 
-                <div class="seller-details-wrapper" style="margin: 15px 0; padding: 10px; background: #f9f9f9; border-radius: 12px; display: flex; align-items: center; gap: 10px; border: 1px solid #eee;">
+                <div class="seller-details-wrapper" style="margin: 15px 0; padding: 10px; background: #F9FAFB; border-radius: 12px; display: flex; align-items: center; gap: 10px; border: 1px solid #eee;">
                     <img src="${avatarUrl}" alt="Seller avatar" style="width: 45px; height: 45px; border-radius: 50%; object-fit: cover; border: 2px solid #0A291A;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=Seller&background=1a8fff&color=fff';">
                     <div style="flex: 1;">
                         <h4 style="margin: 0; color: #333; font-size: 0.95rem; font-weight: 600;">Seller: ${sellerName}</h4>
                         <div style="margin-top:5px; font-size:0.8rem;">
                             ${isVerified 
-                                ? `<span style="color:#2ed573; font-weight:bold;"><i class="fas fa-check-circle"></i> Verified Seller</span>` 
+                                ? `<span style="color:#15803D; font-weight:bold;"><i class="fas fa-check-circle"></i> Verified Seller</span>` 
                                 : `<span style="color:#888;"><i class="fas fa-shield-alt"></i> Community Seller</span>`}
                         </div>
                     </div>
                 </div>
 
-                <div class="modal-price" style="font-size: 1.05rem; color: #e53935; font-weight:700; margin-bottom:10px; font-variant-numeric:tabular-nums;">
+                <div class="modal-price" style="font-size: 1.05rem; color: #B45309; font-weight:700; margin-bottom:10px; font-variant-numeric:tabular-nums;">
                     ${product.price ? product.price.toLocaleString() : 'Negotiable'} ETB
                 </div>
 
@@ -1791,7 +1791,7 @@ window.loadUsers = async function() {
     const { data: users, error } = await _supabase.rpc('admin_list_profiles');
 
     if (error || !users) {
-        list.innerHTML = `<p style="color:#ff4757; padding:20px;">Error: ${error?.message || 'Unauthorized'}</p>`;
+        list.innerHTML = `<p style="color:#DC2626; padding:20px;">Error: ${error?.message || 'Unauthorized'}</p>`;
         return;
     }
 
@@ -1815,7 +1815,7 @@ window.loadUsers = async function() {
                             <td style="padding:10px 15px; font-size:0.85rem;">${u.location || 'Addis Ababa'}</td>
                             <td style="padding:10px 15px; font-size:0.85rem;">${u.created_at ? new Date(u.created_at).toLocaleDateString() : 'N/A'}</td>
                             <td style="padding:10px 15px;">${u.is_admin ? 'Admin 🛡️' : 'User 👤'}</td>
-                            <td style="padding:10px 15px;">${u.is_verified ? '<span style="color:#2ed573; font-weight:bold;">VERIFIED</span>' : '<span style="color:#888;">GUEST</span>'}</td>
+                            <td style="padding:10px 15px;">${u.is_verified ? '<span style="color:#15803D; font-weight:bold;">VERIFIED</span>' : '<span style="color:#888;">GUEST</span>'}</td>
                             <td style="padding:10px 15px; text-align:right;">
                                 <button onclick="window.toggleVerification('${u.id}', ${u.is_verified})" style="padding:5px 10px; background:#F5A623; color:#1a1a1a; border:none; border-radius:4px; cursor:pointer;">Toggle Verify</button>
                             </td>
@@ -1861,7 +1861,7 @@ window.loadUserProfile = async function() {
         if (avatarElem) avatarElem.src = profile.avatar_url || '';
         if (badgeElem) {
             badgeElem.innerText = profile.is_verified ? "Verified Seller" : "Community Seller";
-            badgeElem.style.background = profile.is_verified ? "#2ed573" : "#888";
+            badgeElem.style.background = profile.is_verified ? "#15803D" : "#888";
         }
     }
 };
