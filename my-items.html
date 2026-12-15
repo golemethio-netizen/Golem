@@ -60,10 +60,10 @@
             transition: 0.2s;
         }
 
-        .edit-btn { background: #f1f2f6; color: #1a1a1a; }
+        .edit-btn { background: #F3F4F6; color: #1a1a1a; }
         .edit-btn:hover { background: #e2e4e9; transform: translateY(-2px); }
 
-        .delete-btn { background: #ffeaa7; color: #d63031; }
+        .delete-btn { background: #ffeaa7; color: #DC2626; }
         .delete-btn:hover { background: #fab1a0; transform: translateY(-2px); }
 
         .why-btn { background:#F5A623; color:#1a1a1a; }
@@ -127,11 +127,11 @@
 
         <div style="display:flex; gap:10px; margin-bottom:20px;">
             <button id="myItemsTabBtn" onclick="window.switchMyItemsTab('items')" style="padding:10px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:600; font-size:0.9rem; background:#0A291A; color:#fff;">My Listings</button>
-            <button id="myFavoritesTabBtn" onclick="window.switchMyItemsTab('favorites')" style="padding:10px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:600; font-size:0.9rem; background:#f0f0f0; color:#555;">
-                <i class="fas fa-heart" style="color:#ff4757;"></i> My Favorites
+            <button id="myFavoritesTabBtn" onclick="window.switchMyItemsTab('favorites')" style="padding:10px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:600; font-size:0.9rem; background:#F3F4F6; color:#555;">
+                <i class="fas fa-heart" style="color:#DC2626;"></i> My Favorites
             </button>
-            <button id="myOrdersTabBtn" onclick="window.switchMyItemsTab('orders')" style="padding:10px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:600; font-size:0.9rem; background:#f0f0f0; color:#555;">
-                <i class="fas fa-shopping-bag" style="color:#922b27;"></i> Orders <span id="ordersNewBadge" style="display:none; background:#ff4757; color:#fff; border-radius:10px; padding:1px 8px; font-size:0.75rem; margin-left:4px;">0</span>
+            <button id="myOrdersTabBtn" onclick="window.switchMyItemsTab('orders')" style="padding:10px 20px; border-radius:8px; border:none; cursor:pointer; font-weight:600; font-size:0.9rem; background:#F3F4F6; color:#555;">
+                <i class="fas fa-shopping-bag" style="color:#922b27;"></i> Orders <span id="ordersNewBadge" style="display:none; background:#DC2626; color:#fff; border-radius:10px; padding:1px 8px; font-size:0.75rem; margin-left:4px;">0</span>
             </button>
         </div>
 
@@ -280,17 +280,17 @@
 
                     <!-- SERVICE FIELDS (shown only for Services) -->
                     <div id="editServiceFields" style="display:none;">
-                        <div style="background:#f0fff8;border:1.5px solid #a8e6cf;border-radius:12px;padding:16px;margin-bottom:14px;">
-                            <div style="font-weight:700;color:#2ed573;font-size:0.88rem;margin-bottom:12px;"><i class="fas fa-concierge-bell"></i> Service Details</div>
+                        <div style="background:#f0fff8;border:1.5px solid #C8E6C9;border-radius:12px;padding:16px;margin-bottom:14px;">
+                            <div style="font-weight:700;color:#15803D;font-size:0.88rem;margin-bottom:12px;"><i class="fas fa-concierge-bell"></i> Service Details</div>
                             <div style="display:flex;gap:12px;flex-wrap:wrap;">
                                 <div class="input-group-sell" style="flex:1;min-width:140px;margin:0 0 10px;">
                                     <label style="font-size:0.82rem;">Service Rate (ETB)</label>
                                     <input type="number" id="editServiceRate" placeholder="per hour/project" data-am-placeholder="በሰዓት/ፕሮጀክት"
-                                        style="border-radius:8px;padding:10px;border:1.5px solid #a8e6cf;width:100%;outline:none;box-sizing:border-box;">
+                                        style="border-radius:8px;padding:10px;border:1.5px solid #C8E6C9;width:100%;outline:none;box-sizing:border-box;">
                                 </div>
                                 <div class="input-group-sell" style="flex:1;min-width:140px;margin:0 0 10px;">
                                     <label style="font-size:0.82rem;">Availability</label>
-                                    <select id="editAvailability" style="border-radius:8px;padding:10px;border:1.5px solid #a8e6cf;width:100%;outline:none;">
+                                    <select id="editAvailability" style="border-radius:8px;padding:10px;border:1.5px solid #C8E6C9;width:100%;outline:none;">
                                         <option value="Available Now">Available Now</option>
                                         <option value="Weekdays">Weekdays</option>
                                         <option value="Weekends">Weekends</option>
@@ -302,7 +302,7 @@
                             <div class="input-group-sell" style="margin:0;">
                                 <label style="font-size:0.82rem;">Service Area</label>
                                 <input type="text" id="editServiceArea" placeholder="e.g. Addis Ababa, Bole" data-am-placeholder="ለምሳሌ አዲስ አበባ፣ ቦሌ"
-                                    style="border-radius:8px;padding:10px;border:1.5px solid #a8e6cf;width:100%;outline:none;box-sizing:border-box;">
+                                    style="border-radius:8px;padding:10px;border:1.5px solid #C8E6C9;width:100%;outline:none;box-sizing:border-box;">
                             </div>
                         </div>
                     </div>
@@ -559,7 +559,7 @@
                 const g = document.getElementById(grids[k]); const b = document.getElementById(btns[k]);
                 const on = (k === tab);
                 if (g) g.style.display = on ? '' : 'none';
-                if (b) { b.style.background = on ? '#0A291A' : '#f0f0f0'; b.style.color = on ? '#fff' : '#555'; }
+                if (b) { b.style.background = on ? '#0A291A' : '#F3F4F6'; b.style.color = on ? '#fff' : '#555'; }
             });
             if (tab === 'favorites') loadFavorites(window._myItemsUserId);
             if (tab === 'orders') loadMyOrders(window._myItemsUserId);
@@ -589,7 +589,7 @@
             const { data, error } = await _supabase.from('marketplace_orders').select('*')
                 .eq('seller_id', userId).order('created_at', { ascending: false }).limit(200);
             if (error) {
-                box.innerHTML = '<p style="padding:30px;text-align:center;color:#a3201a;">Orders are not available yet. (' + escapeHtml(error.message) + ')</p>';
+                box.innerHTML = '<p style="padding:30px;text-align:center;color:#991B1B;">Orders are not available yet. (' + escapeHtml(error.message) + ')</p>';
                 return;
             }
             if (!data || !data.length) {
@@ -612,7 +612,7 @@
                     +     '<div style="color:#555;font-size:0.85rem;margin-top:3px;">Qty ' + o.quantity + (o.total ? ' · <b>' + Number(o.total).toLocaleString() + ' ETB</b>' : ' · Price negotiable') + ' · #' + String(o.id).slice(0, 8).toUpperCase() + '</div>'
                     +     '<div style="color:#999;font-size:0.78rem;">' + escapeHtml(when) + '</div>'
                     +   '</div></div>'
-                    + '<div style="margin-top:10px;padding:10px 12px;background:#f9f9f9;border-radius:8px;font-size:0.88rem;line-height:1.6;">'
+                    + '<div style="margin-top:10px;padding:10px 12px;background:#F9FAFB;border-radius:8px;font-size:0.88rem;line-height:1.6;">'
                     +   '<div><i class="fas fa-user" style="width:18px;color:#888;"></i> ' + escapeHtml(o.buyer_name) + '</div>'
                     +   '<div><i class="fas fa-phone" style="width:18px;color:#888;"></i> <a href="tel:+' + ph + '">' + escapeHtml(o.buyer_phone) + '</a></div>'
                     +   '<div><i class="fas fa-map-marker-alt" style="width:18px;color:#888;"></i> ' + escapeHtml(o.city) + ' — ' + escapeHtml(o.address) + '</div>'
@@ -620,7 +620,7 @@
                     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'
                     +   '<a href="tel:+' + ph + '" style="padding:7px 12px;background:#333;color:#fff;border-radius:8px;text-decoration:none;font-size:0.8rem;font-weight:600;"><i class="fas fa-phone"></i> Call</a>'
                     +   '<a href="https://wa.me/' + ph + '?text=' + msg + '" target="_blank" rel="noopener" style="padding:7px 12px;background:#25d366;color:#fff;border-radius:8px;text-decoration:none;font-size:0.8rem;font-weight:600;"><i class="fab fa-whatsapp"></i> WhatsApp</a>'
-                    +   btn('confirmed', 'Mark confirmed', '#0d5fa8') + btn('delivered', 'Mark delivered', '#1b7a3a') + btn('cancelled', 'Cancel', '#a3201a')
+                    +   btn('confirmed', 'Mark confirmed', '#0d5fa8') + btn('delivered', 'Mark delivered', '#1b7a3a') + btn('cancelled', 'Cancel', '#991B1B')
                     + '</div></div>';
             }).join('');
         }
@@ -665,15 +665,15 @@
                 return `
                     <div class="product-card" id="fav-${f.id}">
                         <div class="card-img-container">
-                            <span class="status-tag" style="background:${item.status === 'approved' ? '#2ed573' : '#999'};">${escapeHtml(item.status)}</span>
+                            <span class="status-tag" style="background:${item.status === 'approved' ? '#15803D' : '#999'};">${escapeHtml(item.status)}</span>
                             <img src="${item.image}" alt="${escapeHtml(item.name)}">
                         </div>
                         <div style="padding:12px;">
                             <h4 style="margin:0 0 4px; font-size:0.95rem;">${escapeHtml(item.name)}</h4>
-                            <p style="margin:0 0 10px; color:#F5A623; font-weight:700;">${item.price ? item.price.toLocaleString() + ' ETB' : 'Negotiable'}</p>
+                            <p style="margin:0 0 10px; color:#B45309; font-weight:700;">${item.price ? item.price.toLocaleString() + ' ETB' : 'Negotiable'}</p>
                             <div style="display:flex; gap:8px;">
                                 <a href="product.html?id=${item.id}" style="flex:1; text-align:center; background:#0A291A; color:#fff; padding:8px; border-radius:6px; text-decoration:none; font-size:0.82rem; font-weight:600;">View</a>
-                                <button onclick="window.removeFavorite('${f.id}')" style="background:#fff0f0; color:#ff4757; border:1px solid #ff4757; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:0.82rem;">
+                                <button onclick="window.removeFavorite('${f.id}')" style="background:#FEF2F2; color:#DC2626; border:1px solid #DC2626; padding:8px 12px; border-radius:6px; cursor:pointer; font-size:0.82rem;">
                                     <i class="fas fa-heart-broken"></i>
                                 </button>
                             </div>
@@ -786,16 +786,16 @@
                 const isService = item.category === 'Services';
 
                 const reasonNote = item.rejection_reason && item.status === 'rejected' ? 
-                    `<div style="background: #fff0f0; border-left: 3px solid #ff4757; padding: 8px; margin-top: 10px; border-radius: 4px;">
-                        <span style="color: #ff4757; font-size: 0.8rem; font-weight: bold;">REASON FOR REJECTION:</span>
-                        <p style="color: #d63031; font-size: 0.85rem; margin: 2px 0 0 0;">${escapeHtml(item.rejection_reason)}</p>
+                    `<div style="background: #FEF2F2; border-left: 3px solid #DC2626; padding: 8px; margin-top: 10px; border-radius: 4px;">
+                        <span style="color: #DC2626; font-size: 0.8rem; font-weight: bold;">REASON FOR REJECTION:</span>
+                        <p style="color: #DC2626; font-size: 0.85rem; margin: 2px 0 0 0;">${escapeHtml(item.rejection_reason)}</p>
                     </div>` : '';
 
                 // Price line: salary for jobs, rate for services, price for products
                 const priceHtml = isJob
                     ? `<p class="product-price" style="color:#0088cc;">${item.price ? item.price.toLocaleString() + ' ETB/mo' : 'Salary: Negotiable'}</p>`
                     : isService
-                        ? `<p class="product-price" style="color:#2ed573;">${item.price ? item.price.toLocaleString() + ' ETB' : 'Rate: Negotiable'}</p>`
+                        ? `<p class="product-price" style="color:#15803D;">${item.price ? item.price.toLocaleString() + ' ETB' : 'Rate: Negotiable'}</p>`
                         : `<p class="product-price">${item.price ? item.price.toLocaleString() + ' ETB' : 'Negotiable'}</p>`;
 
                 // Availability badge — only stock badge for products
@@ -804,7 +804,7 @@
                            <i class="fas fa-briefcase"></i> OPEN VACANCY
                        </div>`
                     : isService
-                        ? `<div style="display:inline-flex;align-items:center;gap:5px;background:#e8fdf5;border:1px solid #2ed573;border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:700;color:#2ed573;margin-bottom:6px;">
+                        ? `<div style="display:inline-flex;align-items:center;gap:5px;background:#DCFCE7;border:1px solid #15803D;border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:700;color:#15803D;margin-bottom:6px;">
                                <i class="fas fa-concierge-bell"></i> AVAILABLE NOW
                            </div>`
                         : getStockBadge(item.stock_status, item.quantity);
@@ -843,9 +843,9 @@
         function getStatusColor(status) {
             switch(status) {
                 case 'approved': return '#25D366';
-                case 'rejected': return '#ff4757';
+                case 'rejected': return '#DC2626';
                 case 'sold': return '#6b7280';
-                default: return '#f1c40f';
+                default: return '#F5A623';
             }
         }
 
@@ -854,16 +854,16 @@
             if (!stockStatus) return '';
             if (stockStatus === 'in_stock') {
                 const qtyText = quantity ? ` · ${quantity} left` : '';
-                return `<div style="display:inline-flex;align-items:center;gap:5px;background:#e8fdf5;border:1px solid #2ed573;border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:700;color:#2ed573;margin-bottom:6px;">
+                return `<div style="display:inline-flex;align-items:center;gap:5px;background:#DCFCE7;border:1px solid #15803D;border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:700;color:#15803D;margin-bottom:6px;">
                     <i class="fas fa-check-circle"></i> In Stock${qtyText}
                 </div>`;
             } else if (stockStatus === 'out_of_stock') {
-                return `<div style="display:inline-flex;align-items:center;gap:5px;background:#fff0f0;border:1px solid #ff4757;border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:700;color:#ff4757;margin-bottom:6px;">
+                return `<div style="display:inline-flex;align-items:center;gap:5px;background:#FEF2F2;border:1px solid #DC2626;border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:700;color:#DC2626;margin-bottom:6px;">
                     <i class="fas fa-times-circle"></i> Out of Stock
                 </div>`;
             } else if (stockStatus === 'limited') {
                 const qtyText = quantity ? ` · Only ${quantity} left` : '';
-                return `<div style="display:inline-flex;align-items:center;gap:5px;background:#fff8e1;border:1px solid #fdcb6e;border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:700;color:#e67e22;margin-bottom:6px;">
+                return `<div style="display:inline-flex;align-items:center;gap:5px;background:#FFF4DC;border:1px solid #fdcb6e;border-radius:20px;padding:3px 10px;font-size:0.75rem;font-weight:700;color:#E09400;margin-bottom:6px;">
                     <i class="fas fa-exclamation-triangle"></i> Limited Stock${qtyText}
                 </div>`;
             }
@@ -877,15 +877,15 @@
                 wrapper.style.opacity = '0.4';
                 wrapper.style.pointerEvents = 'none';
                 document.getElementById('editQuantity').value = '';
-                preview.innerHTML = '<span style="font-size:0.8rem;color:#ff4757;font-weight:700;"><i class="fas fa-times-circle"></i> This item will show as Out of Stock to buyers.</span>';
+                preview.innerHTML = '<span style="font-size:0.8rem;color:#DC2626;font-weight:700;"><i class="fas fa-times-circle"></i> This item will show as Out of Stock to buyers.</span>';
             } else if (val === 'limited') {
                 wrapper.style.opacity = '1';
                 wrapper.style.pointerEvents = 'all';
-                preview.innerHTML = '<span style="font-size:0.8rem;color:#e67e22;font-weight:700;"><i class="fas fa-exclamation-triangle"></i> Enter remaining quantity above.</span>';
+                preview.innerHTML = '<span style="font-size:0.8rem;color:#E09400;font-weight:700;"><i class="fas fa-exclamation-triangle"></i> Enter remaining quantity above.</span>';
             } else {
                 wrapper.style.opacity = '1';
                 wrapper.style.pointerEvents = 'all';
-                preview.innerHTML = '<span style="font-size:0.8rem;color:#2ed573;font-weight:700;"><i class="fas fa-check-circle"></i> Item will show as In Stock to buyers.</span>';
+                preview.innerHTML = '<span style="font-size:0.8rem;color:#15803D;font-weight:700;"><i class="fas fa-check-circle"></i> Item will show as In Stock to buyers.</span>';
             }
         }
 
@@ -947,7 +947,7 @@
 
             if (incoming.length && editPhotoItems.length >= EDIT_MAX_PHOTOS && incoming.length + editPhotoItems.length > EDIT_MAX_PHOTOS) {
                 hint.textContent = `Only ${EDIT_MAX_PHOTOS} photos max. Remove one to add another.`;
-                hint.style.color = '#e53935';
+                hint.style.color = '#DC2626';
             } else {
                 hint.textContent = 'You can have up to 3 photos. The first one is the main cover photo.';
                 hint.style.color = '#aaa';
@@ -1428,4 +1428,3 @@ document.getElementById('editDesc').value = descOnly;
     </script>
 </body>
 </html>
-
