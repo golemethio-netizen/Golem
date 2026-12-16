@@ -224,6 +224,97 @@ window.updateCartBadge = function() {
 };
 
 // --- 4. RENDERING ENGINE ---
+// One card system for every category (products, Jobs, Services); also used by Related listings
+function wgCardHTML(p, savedItems, now) {
+    // One card system for every category (products, Jobs, Services): same shell, same rows, same actions
+    const safeData = encodeURIComponent(JSON.stringify(p)).replace(/'/g, "%27");
+    const isVerified = p.profiles?.is_verified === true;
+    const isSold = p.status === 'sold';
+    const isSaved = savedItems.includes(p.id);
+    const isSponsored = p.is_sponsored && p.sponsored_until && new Date(p.sponsored_until) > now;
+    const isFeatured = p.is_featured;
+
+    const rawPhone = (p.seller_phone || "").replace(/\D/g, '');
+    const cleanPhone = rawPhone.startsWith('0') ? '251' + rawPhone.substring(1) : rawPhone;
+    const tgUser = (p.telegram_username || "").replace('@', '');
+    const specs = getProductSpecs(p);
+    const cat = p.category || '';
+    const isJob = cat === 'Jobs';
+    const isSvc = cat === 'Services';
+    const fmt = n => Number(n).toLocaleString();
+    const hasPrice = p.price !== null && p.price !== undefined && Number(p.price) > 0;
+
+    // Photo zone: photo for products/services, branded tile for jobs (and anything without a photo)
+    const showPhoto = !!p.image && !isJob;
+    const phIcon = isJob ? 'fa-briefcase' : isSvc ? 'fa-tools' : 'fa-image';
+
+    // Badges (top-left): at most two
+    const badges = [];
+    if (isSold) badges.push('<span class="wg-badge sold">Sold</span>');
+    if (isSponsored) badges.push('<span class="wg-badge sponsor"><i class="fas fa-ad"></i> Sponsored</span>');
+    else if (isFeatured) badges.push('<span class="wg-badge feature"><i class="fas fa-star"></i> Featured</span>');
+    if (isJob) badges.push(`<span class="wg-badge type">${escapeHtml(specs['job type'] || 'Full-Time')}</span>`);
+    else if (isSvc) badges.push(`<span class="wg-badge type">${escapeHtml(specs['service category'] || specs['service type'] || 'Service')}</span>`);
+
+    // Category · Subcategory line
+    const catLine = [cat, p.subcategory].filter(Boolean).map(escapeHtml).join(' · ');
+
+    // Price row
+    let priceMain, priceUnit = '';
+    if (isJob) {
+        const sal = specs['salary'] || (specs['salary min'] && specs['salary max'] ? `${specs['salary min']} – ${specs['salary max']}` : '');
+        if (sal) priceMain = escapeHtml(String(sal)) + (/etb|birr/i.test(sal) ? '' : ' ETB');
+        else if (hasPrice) priceMain = fmt(p.price) + ' ETB';
+        else priceMain = 'Negotiable';
+        priceUnit = (sal || hasPrice) ? '/ month' : '';
+    } else if (isSvc) {
+        priceMain = hasPrice ? fmt(p.price) + ' ETB' : 'Negotiable';
+        priceUnit = hasPrice ? '/ ' + String(specs['pricing model'] || 'project').toLowerCase().replace(/^per\s+/, '') : '';
+        priceUnit = escapeHtml(priceUnit);
+    } else {
+        priceMain = hasPrice ? fmt(p.price) + ' ETB' : 'Contact for price';
+    }
+
+    // Up to two key facts under the location row
+    const pick = keys => keys.map(k => specs[k]).filter(Boolean).slice(0, 2);
+    const chipSrc = isJob ? pick(['experience required', 'education level', 'industry'])
+                  : isSvc ? pick(['response time', 'availability', 'service area'])
+                  : pick(['brand', 'condition', 'storage', 'ram', 'year']);
+    const chips = chipSrc.slice(0, 2).map(c => `<span class="wg-chip">${escapeHtml(String(c))}</span>`).join('');
+
+    return `
+    <div class="wg-card wg-t-${isJob ? 'job' : isSvc ? 'svc' : 'item'} ${isSold ? 'is-sold' : ''}" data-id="${escapeHtml(String(p.id))}" onclick="window.openProductDetailsSafe('${safeData}')">
+        <div class="wg-media">
+            <i class="fas ${phIcon} wg-ph" aria-hidden="true"></i>
+            ${showPhoto ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="400" height="300" onerror="this.style.display='none'">` : ''}
+            ${badges.length ? `<div class="wg-badges">${badges.slice(0, 2).join('')}</div>` : ''}
+            <button type="button" aria-label="Save item" class="wishlist-btn wg-save ${isSaved ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleWishlist('${p.id}', this)">
+                <i class="fas fa-shopping-cart"></i>
+            </button>
+        </div>
+
+        <div class="wg-body">
+            ${catLine ? `<div class="wg-cat">${catLine}</div>` : ''}
+            <h3 class="wg-title">${escapeHtml(p.name)}</h3>
+            <div class="wg-price"><b>${priceMain}</b>${priceUnit ? `<span>${priceUnit}</span>` : ''}</div>
+            <div class="wg-meta">
+                <span class="wg-loc"><i class="fas fa-map-marker-alt"></i><em>${escapeHtml(p.location || 'Addis Ababa')}</em></span>
+                <span class="wg-trust ${isVerified ? 'ok' : ''}"><i class="fas fa-check-circle"></i>${isVerified ? 'Verified' : 'Community'}</span>
+            </div>
+            ${chips ? `<div class="wg-chips">${chips}</div>` : ''}
+
+            <div class="wg-actions">
+                <button type="button" class="buy-btn wg-primary" onclick="event.stopPropagation(); window.openProductDetailsSafe('${safeData}')">${isJob ? 'View &amp; apply' : 'View details'}</button>
+                <div class="wg-contact">
+                    <a href="tel:+${cleanPhone}" class="wg-c call" aria-label="Call seller" onclick="event.stopPropagation()"><i class="fas fa-phone"></i></a>
+                    <a href="https://wa.me/${cleanPhone}?text=${encodeURIComponent('Interested in ' + p.name + ' on WanaGebya')}" target="_blank" rel="noopener" class="wg-c wa" aria-label="Chat on WhatsApp" onclick="event.stopPropagation()"><i class="fab fa-whatsapp"></i></a>
+                    <a href="https://t.me/${escapeHtml(tgUser) || '+' + cleanPhone}" target="_blank" rel="noopener" class="wg-c tg" aria-label="Message on Telegram" onclick="event.stopPropagation()"><i class="fab fa-telegram-plane"></i></a>
+                </div>
+            </div>
+        </div>
+    </div>`;
+}
+
 function renderProducts(products) {
     const grid = document.getElementById('productGrid');
     if (!grid) return;
@@ -236,95 +327,7 @@ function renderProducts(products) {
     const savedItems = JSON.parse(localStorage.getItem('golem_saved') || '[]');
     const now = new Date();
 
-    grid.innerHTML = products.map(p => {
-        // One card system for every category (products, Jobs, Services): same shell, same rows, same actions
-        const safeData = encodeURIComponent(JSON.stringify(p)).replace(/'/g, "%27");
-        const isVerified = p.profiles?.is_verified === true;
-        const isSold = p.status === 'sold';
-        const isSaved = savedItems.includes(p.id);
-        const isSponsored = p.is_sponsored && p.sponsored_until && new Date(p.sponsored_until) > now;
-        const isFeatured = p.is_featured;
-
-        const rawPhone = (p.seller_phone || "").replace(/\D/g, '');
-        const cleanPhone = rawPhone.startsWith('0') ? '251' + rawPhone.substring(1) : rawPhone;
-        const tgUser = (p.telegram_username || "").replace('@', '');
-        const specs = getProductSpecs(p);
-        const cat = p.category || '';
-        const isJob = cat === 'Jobs';
-        const isSvc = cat === 'Services';
-        const fmt = n => Number(n).toLocaleString();
-        const hasPrice = p.price !== null && p.price !== undefined && Number(p.price) > 0;
-
-        // Photo zone: photo for products/services, branded tile for jobs (and anything without a photo)
-        const showPhoto = !!p.image && !isJob;
-        const phIcon = isJob ? 'fa-briefcase' : isSvc ? 'fa-tools' : 'fa-image';
-
-        // Badges (top-left): at most two
-        const badges = [];
-        if (isSold) badges.push('<span class="wg-badge sold">Sold</span>');
-        if (isSponsored) badges.push('<span class="wg-badge sponsor"><i class="fas fa-ad"></i> Sponsored</span>');
-        else if (isFeatured) badges.push('<span class="wg-badge feature"><i class="fas fa-star"></i> Featured</span>');
-        if (isJob) badges.push(`<span class="wg-badge type">${escapeHtml(specs['job type'] || 'Full-Time')}</span>`);
-        else if (isSvc) badges.push(`<span class="wg-badge type">${escapeHtml(specs['service category'] || specs['service type'] || 'Service')}</span>`);
-
-        // Category · Subcategory line
-        const catLine = [cat, p.subcategory].filter(Boolean).map(escapeHtml).join(' · ');
-
-        // Price row
-        let priceMain, priceUnit = '';
-        if (isJob) {
-            const sal = specs['salary'] || (specs['salary min'] && specs['salary max'] ? `${specs['salary min']} – ${specs['salary max']}` : '');
-            if (sal) priceMain = escapeHtml(String(sal)) + (/etb|birr/i.test(sal) ? '' : ' ETB');
-            else if (hasPrice) priceMain = fmt(p.price) + ' ETB';
-            else priceMain = 'Negotiable';
-            priceUnit = (sal || hasPrice) ? '/ month' : '';
-        } else if (isSvc) {
-            priceMain = hasPrice ? fmt(p.price) + ' ETB' : 'Negotiable';
-            priceUnit = hasPrice ? '/ ' + String(specs['pricing model'] || 'project').toLowerCase().replace(/^per\s+/, '') : '';
-            priceUnit = escapeHtml(priceUnit);
-        } else {
-            priceMain = hasPrice ? fmt(p.price) + ' ETB' : 'Contact for price';
-        }
-
-        // Up to two key facts under the location row
-        const pick = keys => keys.map(k => specs[k]).filter(Boolean).slice(0, 2);
-        const chipSrc = isJob ? pick(['experience required', 'education level', 'industry'])
-                      : isSvc ? pick(['response time', 'availability', 'service area'])
-                      : pick(['brand', 'condition', 'storage', 'ram', 'year']);
-        const chips = chipSrc.slice(0, 2).map(c => `<span class="wg-chip">${escapeHtml(String(c))}</span>`).join('');
-
-        return `
-        <div class="wg-card wg-t-${isJob ? 'job' : isSvc ? 'svc' : 'item'} ${isSold ? 'is-sold' : ''}" data-id="${escapeHtml(String(p.id))}" onclick="window.openProductDetailsSafe('${safeData}')">
-            <div class="wg-media">
-                <i class="fas ${phIcon} wg-ph" aria-hidden="true"></i>
-                ${showPhoto ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="400" height="300" onerror="this.style.display='none'">` : ''}
-                ${badges.length ? `<div class="wg-badges">${badges.slice(0, 2).join('')}</div>` : ''}
-                <button type="button" aria-label="Save item" class="wishlist-btn wg-save ${isSaved ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleWishlist('${p.id}', this)">
-                    <i class="fas fa-shopping-cart"></i>
-                </button>
-            </div>
-
-            <div class="wg-body">
-                ${catLine ? `<div class="wg-cat">${catLine}</div>` : ''}
-                <h3 class="wg-title">${escapeHtml(p.name)}</h3>
-                <div class="wg-price"><b>${priceMain}</b>${priceUnit ? `<span>${priceUnit}</span>` : ''}</div>
-                <div class="wg-meta">
-                    <span class="wg-loc"><i class="fas fa-map-marker-alt"></i><em>${escapeHtml(p.location || 'Addis Ababa')}</em></span>
-                    <span class="wg-trust ${isVerified ? 'ok' : ''}"><i class="fas fa-check-circle"></i>${isVerified ? 'Verified' : 'Community'}</span>
-                </div>
-                ${chips ? `<div class="wg-chips">${chips}</div>` : ''}
-
-                <div class="wg-actions">
-                    <button type="button" class="buy-btn wg-primary" onclick="event.stopPropagation(); window.openProductDetailsSafe('${safeData}')">${isJob ? 'View &amp; apply' : 'View details'}</button>
-                    <div class="wg-contact">
-                        <a href="tel:+${cleanPhone}" class="wg-c call" aria-label="Call seller" onclick="event.stopPropagation()"><i class="fas fa-phone"></i></a>
-                        <a href="https://wa.me/${cleanPhone}?text=${encodeURIComponent('Interested in ' + p.name + ' on WanaGebya')}" target="_blank" rel="noopener" class="wg-c wa" aria-label="Chat on WhatsApp" onclick="event.stopPropagation()"><i class="fab fa-whatsapp"></i></a>
-                        <a href="https://t.me/${escapeHtml(tgUser) || '+' + cleanPhone}" target="_blank" rel="noopener" class="wg-c tg" aria-label="Message on Telegram" onclick="event.stopPropagation()"><i class="fab fa-telegram-plane"></i></a>
-                    </div>
-                </div>
-            </div>
-        </div>`;
-    }).join('');
+    grid.innerHTML = products.map(p => wgCardHTML(p, savedItems, now)).join('');
 
     // Keyboard access: whole-card click targets become focusable and respond to Enter/Space
     grid.querySelectorAll(':scope > [onclick]').forEach(card => {
@@ -1293,6 +1296,66 @@ window.openProductModal = async (product) => {
         if (imgEl.complete && imgEl.naturalWidth) fit();
     })();
 };
+
+// ── RELATED LISTINGS (under the product view) ──
+window.wgLoadRelated = async function (product) {
+    const modal = document.getElementById('productModal');
+    if (!modal || !product || !product.id) return;
+    let box = document.getElementById('pmRelated');
+    if (!box) {
+        box = document.createElement('section');
+        box.id = 'pmRelated';
+        box.className = 'pm-related';
+        box.setAttribute('aria-labelledby', 'pmRelatedTitle');
+        modal.appendChild(box);
+    }
+    box.style.display = 'none';
+    box.innerHTML = '';
+    modal.scrollTop = 0;
+    const token = (window._wgRelToken = (window._wgRelToken || 0) + 1);
+    if (!product.category) return;
+    try {
+        const { data, error } = await _supabase
+            .from('products')
+            .select('*, profiles:user_id (is_verified, full_name, avatar_url)')
+            .eq('status', 'approved')
+            .eq('category', product.category)
+            .neq('id', product.id)
+            .order('created_at', { ascending: false })
+            .limit(30);
+        if (token !== window._wgRelToken || error || !data || !data.length) return;
+        // Same subcategory first, then newest; show up to 8
+        const sub = product.subcategory || '';
+        const list = data
+            .map((p, i) => ({ p, w: (sub && p.subcategory === sub ? 0 : 1) * 100 + i }))
+            .sort((a, b) => a.w - b.w).slice(0, 8).map(x => x.p);
+        const saved = JSON.parse(localStorage.getItem('golem_saved') || '[]');
+        const now = new Date();
+        const label = [product.category, sub].filter(Boolean).map(escapeHtml).join(' · ');
+        box.innerHTML = `
+            <div class="pm-related-head">
+                <h2 id="pmRelatedTitle">Related listings</h2>
+                <span>${label}</span>
+            </div>
+            <div class="pm-related-grid">${list.map(p => wgCardHTML(p, saved, now)).join('')}</div>`;
+        box.querySelectorAll('.wg-card[onclick]').forEach(card => {
+            card.setAttribute('role', 'link');
+            card.setAttribute('tabindex', '0');
+            card.addEventListener('keydown', e => {
+                if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); card.click(); }
+            });
+        });
+        box.style.display = 'block';
+    } catch (e) { console.warn('Related listings failed:', e); }
+};
+(function () {
+    const _open = window.openProductModal;
+    window.openProductModal = async function (product) {
+        const r = await _open.apply(this, arguments);
+        window.wgLoadRelated(product);
+        return r;
+    };
+})();
 
 window.closeProductModal = () => {
     const modal = document.getElementById('productModal');
