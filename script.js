@@ -192,11 +192,9 @@ window.toggleWishlist = function(id, btnElement) {
         if (saved.includes(id)) {
             saved = saved.filter(itemId => itemId !== id);
             btnElement.classList.remove('active');
-            if (icon) { icon.classList.remove('fas'); icon.classList.add('far'); }
         } else {
             saved.push(id);
             btnElement.classList.add('active');
-            if (icon) { icon.classList.remove('far'); icon.classList.add('fas'); }
         }
         localStorage.setItem('golem_saved', JSON.stringify(saved));
         window.updateCartBadge();
@@ -239,9 +237,8 @@ function renderProducts(products) {
     const now = new Date();
 
     grid.innerHTML = products.map(p => {
-        // FIX: Replaced single quotes with URL encoding to prevent HTML breaking
+        // One card system for every category (products, Jobs, Services): same shell, same rows, same actions
         const safeData = encodeURIComponent(JSON.stringify(p)).replace(/'/g, "%27");
-        
         const isVerified = p.profiles?.is_verified === true;
         const isSold = p.status === 'sold';
         const isSaved = savedItems.includes(p.id);
@@ -251,213 +248,86 @@ function renderProducts(products) {
         const rawPhone = (p.seller_phone || "").replace(/\D/g, '');
         const cleanPhone = rawPhone.startsWith('0') ? '251' + rawPhone.substring(1) : rawPhone;
         const tgUser = (p.telegram_username || "").replace('@', '');
+        const specs = getProductSpecs(p);
+        const cat = p.category || '';
+        const isJob = cat === 'Jobs';
+        const isSvc = cat === 'Services';
+        const fmt = n => Number(n).toLocaleString();
+        const hasPrice = p.price !== null && p.price !== undefined && Number(p.price) > 0;
 
-        // ═══════════════════════════════════════════════════════
-        // JOB CARD — uses .job-card CSS classes from index.html
-        // ═══════════════════════════════════════════════════════
-        if (p.category === 'Jobs') {
-            const desc = p.description || '';
-            const specs = getProductSpecs(p);
-            const mainDesc = desc.split('\n\n--- Job Details ---')[0].split('\n\n--- Specs ---')[0];
+        // Photo zone: photo for products/services, branded tile for jobs (and anything without a photo)
+        const showPhoto = !!p.image && !isJob;
+        const phIcon = isJob ? 'fa-briefcase' : isSvc ? 'fa-tools' : 'fa-image';
 
-            const jobType = specs['job type'] || '';
-            const industry = specs['industry'] || '';
-            const exp = specs['experience required'] || '';
-            const edu = specs['education level'] || '';
-            const deadline = specs['application deadline'] || specs['deadline'] || '';
-            const salary = specs['salary'] || (p.price ? p.price.toLocaleString() + ' ETB' : 'Negotiable');
+        // Badges (top-left): at most two
+        const badges = [];
+        if (isSold) badges.push('<span class="wg-badge sold">Sold</span>');
+        if (isSponsored) badges.push('<span class="wg-badge sponsor"><i class="fas fa-ad"></i> Sponsored</span>');
+        else if (isFeatured) badges.push('<span class="wg-badge feature"><i class="fas fa-star"></i> Featured</span>');
+        if (isJob) badges.push(`<span class="wg-badge type">${escapeHtml(specs['job type'] || 'Full-Time')}</span>`);
+        else if (isSvc) badges.push(`<span class="wg-badge type">${escapeHtml(specs['service category'] || specs['service type'] || 'Service')}</span>`);
 
-            return `
-            <div class="job-card" onclick="window.openProductDetailsSafe('${safeData}')">
-                <button type="button" aria-label="Save item" class="job-wishlist-btn ${isSaved ? 'active' : ''}"
-                    onclick="event.stopPropagation(); window.toggleWishlist('${p.id}', this)">
-                    <i class="fas fa-shopping-cart"></i>
-                </button>
+        // Category · Subcategory line
+        const catLine = [cat, p.subcategory].filter(Boolean).map(escapeHtml).join(' · ');
 
-                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px;">
-                    ${jobType  ? `<span class="job-type-badge"><i class="fas fa-briefcase" style="font-size:9px;"></i>${escapeHtml(jobType)}</span>` : ''}
-                    ${industry ? `<span class="job-tag blue">${escapeHtml(industry)}</span>` : ''}
-                    <span style="margin-left:auto; font-size:11px; color:${isVerified ? '#15803D' : '#aaa'}; display:flex; align-items:center; gap:3px;">
-                        <i class="fas fa-check-circle"></i>${isVerified ? 'Verified' : 'Community'}
-                    </span>
-                </div>
-
-                <div class="job-title">${escapeHtml(p.name)}</div>
-                <div class="job-company">
-                    <i class="fas fa-map-marker-alt" style="color:#DC2626; font-size:11px;"></i>
-                    ${escapeHtml(p.location || 'Addis Ababa')}
-                </div>
-
-                <p class="job-snippet">${escapeHtml(mainDesc || desc.substring(0, 120))}</p>
-
-                <div class="job-tags">
-                    ${exp      ? `<span class="job-tag green"><i class="fas fa-clock" style="font-size:9px;"></i>${escapeHtml(exp)}</span>` : ''}
-                    ${edu      ? `<span class="job-tag purple"><i class="fas fa-graduation-cap" style="font-size:9px;"></i>${escapeHtml(edu)}</span>` : ''}
-                    ${deadline ? `<span class="job-tag red"><i class="fas fa-calendar-times" style="font-size:9px;"></i>Deadline: ${escapeHtml(deadline)}</span>` : ''}
-                </div>
-
-                <div class="job-meta-row">
-                    <div>
-                        <div style="font-size:10px; color:#aaa; text-transform:uppercase; letter-spacing:.08em; margin-bottom:2px;">Salary</div>
-                        <div class="job-salary">${escapeHtml(String(salary))}</div>
-                    </div>
-                </div>
-
-                <div class="job-actions">
-                    <a href="tel:+${cleanPhone}" class="job-btn job-btn-primary" onclick="event.stopPropagation()">
-                        <i class="fas fa-phone"></i> Call / Apply
-                    </a>
-                    <a href="https://wa.me/${cleanPhone}" target="_blank" aria-label="Chat on WhatsApp" class="job-btn job-btn-wa" onclick="event.stopPropagation()">
-                        <i class="fab fa-whatsapp"></i>
-                    </a>
-                    <a href="https://t.me/${escapeHtml(tgUser) || '+' + cleanPhone}" target="_blank" aria-label="Message on Telegram" class="job-btn job-btn-tg" onclick="event.stopPropagation()">
-                        <i class="fab fa-telegram-plane"></i>
-                    </a>
-                </div>
-            </div>`;
+        // Price row
+        let priceMain, priceUnit = '';
+        if (isJob) {
+            const sal = specs['salary'] || (specs['salary min'] && specs['salary max'] ? `${specs['salary min']} – ${specs['salary max']}` : '');
+            if (sal) priceMain = escapeHtml(String(sal)) + (/etb|birr/i.test(sal) ? '' : ' ETB');
+            else if (hasPrice) priceMain = fmt(p.price) + ' ETB';
+            else priceMain = 'Negotiable';
+            priceUnit = (sal || hasPrice) ? '/ month' : '';
+        } else if (isSvc) {
+            priceMain = hasPrice ? fmt(p.price) + ' ETB' : 'Negotiable';
+            priceUnit = hasPrice ? '/ ' + String(specs['pricing model'] || 'project').toLowerCase().replace(/^per\s+/, '') : '';
+            priceUnit = escapeHtml(priceUnit);
+        } else {
+            priceMain = hasPrice ? fmt(p.price) + ' ETB' : 'Contact for price';
         }
 
-        // ═══════════════════════════════════════════════════════
-        // SERVICE CARD — uses .service-card CSS classes from index.html
-        // ═══════════════════════════════════════════════════════
-        if (p.category === 'Services') {
-            const desc = p.description || '';
-            const specs = getProductSpecs(p);
-            const mainDesc = desc.split('\n\n--- Service Details ---')[0].split('\n\n--- Specs ---')[0];
-
-            const svcType = specs['service type'] || specs['service category'] || 'Service';
-            const exp      = specs['experience'] || '';
-            const avail    = specs['availability'] || '';
-            const response = specs['response time'] || '';
-            const pricing  = specs['pricing model'] || '';
-            const area     = specs['service area'] || '';
-            const priceStr = p.price && p.price > 0 ? p.price.toLocaleString() + ' ETB' : 'Negotiable';
-
-            return `
-            <div class="service-card" onclick="window.openProductDetailsSafe('${safeData}')">
-                <div class="service-banner">
-                    ${p.image
-                        ? `<img src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy">`
-                        : `<span class="service-banner-fallback">🛠</span>`}
-                    <span class="service-type-badge">
-                        <i class="fas fa-tools" style="font-size:9px;"></i>${escapeHtml(svcType)}
-                    </span>
-                    ${exp ? `<span class="service-rating"><i class="fas fa-star"></i>${escapeHtml(exp)}</span>` : ''}
-                    <button type="button" aria-label="Save item" class="service-wishlist-btn ${isSaved ? 'active' : ''}"
-                        onclick="event.stopPropagation(); window.toggleWishlist('${p.id}', this)">
-                        <i class="fas fa-shopping-cart"></i>
-                    </button>
-                </div>
-
-                <div class="service-body">
-                    <div class="service-name">${escapeHtml(p.name)}</div>
-                    <div class="service-provider">
-                        <i class="fas fa-map-marker-alt" style="color:#DC2626; font-size:11px;"></i>
-                        ${escapeHtml(p.location || 'Addis Ababa')}
-                        <span style="margin-left:auto; font-size:11px; color:${isVerified ? '#15803D' : '#aaa'};">
-                            <i class="fas fa-check-circle"></i> ${isVerified ? 'Verified' : 'Community'}
-                        </span>
-                    </div>
-                    <div class="service-highlights">
-                        ${response ? `<span class="svc-tag pink"><i class="fas fa-bolt" style="font-size:9px;"></i>${escapeHtml(response)}</span>` : ''}
-                        ${avail    ? `<span class="svc-tag amber"><i class="fas fa-calendar" style="font-size:9px;"></i>${escapeHtml(avail)}</span>` : ''}
-                        ${area     ? `<span class="svc-tag teal"><i class="fas fa-map-pin" style="font-size:9px;"></i>${escapeHtml(area)}</span>` : ''}
-                        ${pricing  ? `<span class="svc-tag purple">${escapeHtml(pricing)}</span>` : ''}
-                    </div>
-                    ${mainDesc ? `<p class="service-snippet">${escapeHtml(mainDesc)}</p>` : ''}
-                </div>
-
-                <div class="service-footer">
-                    <div>
-                        <div class="service-price">${priceStr}</div>
-                        <div class="service-price-label">${escapeHtml(pricing || 'Per Project')}</div>
-                    </div>
-                    <div class="service-actions">
-                        <a href="tel:+${cleanPhone}" class="svc-btn svc-btn-primary" onclick="event.stopPropagation()">
-                            <i class="fas fa-phone"></i> Call
-                        </a>
-                        <a href="https://wa.me/${cleanPhone}" target="_blank" aria-label="Chat on WhatsApp" class="svc-btn svc-btn-outline" onclick="event.stopPropagation()">
-                            <i class="fab fa-whatsapp"></i>
-                        </a>
-                    </div>
-                </div>
-            </div>`;
-        }
-        // ═══════════════════════════════════════════════════════
-        // END SPECIAL CARDS
-        // ═══════════════════════════════════════════════════════
-
-        // Regular product card
-        let statusBadge = '';
-        if (isSponsored) {
-            statusBadge = `<div class="badge sponsor-badge"><i class="fas fa-ad"></i> Sponsored</div>`;
-        } else if (isFeatured) {
-            statusBadge = `<div class="badge feature-badge"><i class="fas fa-star"></i> Featured</div>`;
-        }
+        // Up to two key facts under the location row
+        const pick = keys => keys.map(k => specs[k]).filter(Boolean).slice(0, 2);
+        const chipSrc = isJob ? pick(['experience required', 'education level', 'industry'])
+                      : isSvc ? pick(['response time', 'availability', 'service area'])
+                      : pick(['brand', 'condition', 'storage', 'ram', 'year']);
+        const chips = chipSrc.slice(0, 2).map(c => `<span class="wg-chip">${escapeHtml(String(c))}</span>`).join('');
 
         return `
-        <div class="product-card ${isSold ? 'is-sold' : ''}">
-            <div class="card-img-container">
-                ${isSold ? '<div class="sold-watermark">SOLD</div>' : ''}
-                ${statusBadge}
-                <button type="button" aria-label="Save item" class="wishlist-btn ${isSaved ? 'active' : ''}" onclick="window.toggleWishlist('${p.id}', this)">
+        <div class="wg-card wg-t-${isJob ? 'job' : isSvc ? 'svc' : 'item'} ${isSold ? 'is-sold' : ''}" data-id="${escapeHtml(String(p.id))}" onclick="window.openProductDetailsSafe('${safeData}')">
+            <div class="wg-media">
+                <i class="fas ${phIcon} wg-ph" aria-hidden="true"></i>
+                ${showPhoto ? `<img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="400" height="300" onerror="this.style.display='none'">` : ''}
+                ${badges.length ? `<div class="wg-badges">${badges.slice(0, 2).join('')}</div>` : ''}
+                <button type="button" aria-label="Save item" class="wishlist-btn wg-save ${isSaved ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleWishlist('${p.id}', this)">
                     <i class="fas fa-shopping-cart"></i>
                 </button>
-                <img src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="400" height="300"
-                    style="cursor:pointer; width:100%; display:block;"
-                    onclick="window.openProductDetailsSafe('${safeData}')">
-                <div class="image-overlay">
-                    <button class="view-btn" onclick="window.openProductDetailsSafe('${safeData}')">Quick View</button>
-                </div>
             </div>
 
-            <div class="product-info">
-                <h3 class="product-title">
-                    ${escapeHtml(p.name)}
-                    <span class="verification-wrapper" style="display:inline-flex; align-items:center; gap:5px; font-size:0.8rem; margin-left:5px;">
-                        <i class="fas fa-check-circle" style="color:${isVerified ? '#15803D' : '#ccc'};"></i>
-                        <span style="color:${isVerified ? '#15803D' : '#888'}; font-weight:normal;">
-                            ${isVerified ? 'Verified' : 'Community'}
-                        </span>
-                    </span>
-                </h3>
-
-                <div class="product-price">${p.price?.toLocaleString()} ETB</div>
-
-                <div class="product-location" style="display:flex; align-items:center; gap:5px; font-size:0.85rem; color:#666; margin-top:5px;">
-                    <i class="fas fa-map-marker-alt" style="color:#DC2626;"></i>
-                    <span>${escapeHtml(p.location || 'Addis Ababa')}</span>
+            <div class="wg-body">
+                ${catLine ? `<div class="wg-cat">${catLine}</div>` : ''}
+                <h3 class="wg-title">${escapeHtml(p.name)}</h3>
+                <div class="wg-price"><b>${priceMain}</b>${priceUnit ? `<span>${priceUnit}</span>` : ''}</div>
+                <div class="wg-meta">
+                    <span class="wg-loc"><i class="fas fa-map-marker-alt"></i><em>${escapeHtml(p.location || 'Addis Ababa')}</em></span>
+                    <span class="wg-trust ${isVerified ? 'ok' : ''}"><i class="fas fa-check-circle"></i>${isVerified ? 'Verified' : 'Community'}</span>
                 </div>
+                ${chips ? `<div class="wg-chips">${chips}</div>` : ''}
 
-                <div class="quick-contact-bar" style="margin-top:12px; display:flex; gap:7px;">
-                    <a href="tel:+${cleanPhone}"
-                        style="flex:1; display:flex; align-items:center; justify-content:center; gap:5px; padding:10px 6px; border-radius:10px; background:#333; color:#fff; text-decoration:none; font-size:12px; font-weight:600;">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1-9.4 0-17-7.6-17-17 0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1L6.6 10.8z"/></svg>
-                        Call
-                    </a>
-                    <a href="https://wa.me/${cleanPhone}?text=${encodeURIComponent('Interested in ' + p.name + ' on WanaGebya')}" target="_blank"
-                        style="flex:1; display:flex; align-items:center; justify-content:center; gap:5px; padding:10px 6px; border-radius:10px; background:#25d366; color:#fff; text-decoration:none; font-size:12px; font-weight:600;">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/></svg>
-                        WA
-                    </a>
-                    <a href="https://t.me/${escapeHtml(tgUser) || '+' + cleanPhone}" target="_blank"
-    style="flex:1; display:flex; align-items:center; justify-content:center; gap:5px; padding:10px 6px; border-radius:10px; background:#0088cc; color:#fff; text-decoration:none; font-size:12px; font-weight:600;">
-    <i class="fab fa-telegram-plane" style="font-size:13px;"></i>
-    TG
-</a>
-                </div>
-
-                <div class="product-actions" style="margin-top:15px;">
-                    <button class="buy-btn" onclick="window.openProductDetailsSafe('${safeData}')" style="width:100%; padding:10px; border-radius:8px; cursor:pointer; background:#F5A623; color:#1a1a1a; border:none; font-weight:700;">
-                        Full Details
-                    </button>
+                <div class="wg-actions">
+                    <button type="button" class="buy-btn wg-primary" onclick="event.stopPropagation(); window.openProductDetailsSafe('${safeData}')">${isJob ? 'View &amp; apply' : 'View details'}</button>
+                    <div class="wg-contact">
+                        <a href="tel:+${cleanPhone}" class="wg-c call" aria-label="Call seller" onclick="event.stopPropagation()"><i class="fas fa-phone"></i></a>
+                        <a href="https://wa.me/${cleanPhone}?text=${encodeURIComponent('Interested in ' + p.name + ' on WanaGebya')}" target="_blank" rel="noopener" class="wg-c wa" aria-label="Chat on WhatsApp" onclick="event.stopPropagation()"><i class="fab fa-whatsapp"></i></a>
+                        <a href="https://t.me/${escapeHtml(tgUser) || '+' + cleanPhone}" target="_blank" rel="noopener" class="wg-c tg" aria-label="Message on Telegram" onclick="event.stopPropagation()"><i class="fab fa-telegram-plane"></i></a>
+                    </div>
                 </div>
             </div>
         </div>`;
     }).join('');
 
     // Keyboard access: whole-card click targets become focusable and respond to Enter/Space
-    grid.querySelectorAll(':scope > div[onclick]').forEach(card => {
+    grid.querySelectorAll(':scope > [onclick]').forEach(card => {
         card.setAttribute('role', 'link');
         card.setAttribute('tabindex', '0');
         card.addEventListener('keydown', e => {
