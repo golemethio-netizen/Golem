@@ -225,6 +225,28 @@ window.updateCartBadge = function() {
 
 // --- 4. RENDERING ENGINE ---
 // One card system for every category (products, Jobs, Services); also used by Related listings
+// "2d ago" style time for cards (English / Amharic)
+function wgTimeAgo(iso) {
+    if (!iso) return '';
+    const t = new Date(iso).getTime();
+    if (!t || isNaN(t)) return '';
+    const am = (localStorage.getItem('wg_lang') || '') === 'am';
+    const sec = Math.max(0, Math.floor((Date.now() - t) / 1000));
+    const units = [[31536000, 'y', 'ዓመት'], [2592000, 'mo', 'ወር'], [604800, 'w', 'ሳምንት'], [86400, 'd', 'ቀን'], [3600, 'h', 'ሰዓት'], [60, 'm', 'ደቂቃ']];
+    if (sec < 60) return am ? 'አሁን' : 'Just now';
+    for (const [len, en, amu] of units) {
+        if (sec >= len) { const n = Math.floor(sec / len); return am ? `${n} ${amu} በፊት` : `${n}${en} ago`; }
+    }
+    return '';
+}
+// Most listings are in Addis Ababa: show just "Bole" instead of "Bole, Addis Ababa"
+function wgShortLocation(loc) {
+    const full = String(loc || '').trim();
+    if (!full) return 'Addis Ababa';
+    const short = full.replace(/[,\s-]*(Addis\s*Ab[ae]ba|አዲስ\s*አበባ)\s*$/i, '').trim();
+    return short || full;
+}
+
 function wgCardHTML(p, savedItems, now) {
     // One card system for every category (products, Jobs, Services): same shell, same rows, same actions
     const safeData = encodeURIComponent(JSON.stringify(p)).replace(/'/g, "%27");
@@ -280,7 +302,11 @@ function wgCardHTML(p, savedItems, now) {
     const chipSrc = isJob ? pick(['experience required', 'education level', 'industry'])
                   : isSvc ? pick(['response time', 'availability', 'service area'])
                   : pick(['brand', 'condition', 'storage', 'ram', 'year']);
-    const chips = chipSrc.slice(0, 2).map(c => `<span class="wg-chip">${escapeHtml(String(c))}</span>`).join('');
+    const chip1 = chipSrc.filter(Boolean)[0];
+    const agoTxt = wgTimeAgo(p.created_at);
+    const footRow = (agoTxt || chip1)
+        ? `<div class="wg-foot"><span class="wg-time">${agoTxt ? `<i class="far fa-clock" aria-hidden="true"></i>${escapeHtml(agoTxt)}` : ''}</span>${chip1 ? `<span class="wg-chip">${escapeHtml(String(chip1))}</span>` : ''}</div>`
+        : '';
 
     return `
     <div class="wg-card wg-t-${isJob ? 'job' : isSvc ? 'svc' : 'item'} ${isSold ? 'is-sold' : ''}" data-id="${escapeHtml(String(p.id))}" onclick="window.openProductDetailsSafe('${safeData}')">
@@ -294,14 +320,13 @@ function wgCardHTML(p, savedItems, now) {
         </div>
 
         <div class="wg-body">
-            ${catLine ? `<div class="wg-cat">${catLine}</div>` : ''}
             <h3 class="wg-title">${escapeHtml(p.name)}</h3>
             <div class="wg-price"><b>${priceMain}</b>${priceUnit ? `<span>${priceUnit}</span>` : ''}</div>
             <div class="wg-meta">
-                <span class="wg-loc"><i class="fas fa-map-marker-alt"></i><em>${escapeHtml(p.location || 'Addis Ababa')}</em></span>
+                <span class="wg-loc" title="${escapeHtml(p.location || 'Addis Ababa')}"><i class="fas fa-map-marker-alt"></i><em>${escapeHtml(wgShortLocation(p.location))}</em></span>
                 <span class="wg-trust ${isVerified ? 'ok' : ''}"><i class="fas fa-check-circle"></i>${isVerified ? 'Verified' : 'Community'}</span>
             </div>
-            ${chips ? `<div class="wg-chips">${chips}</div>` : ''}
+            ${footRow}
 
             <div class="wg-actions">
                 <button type="button" class="buy-btn wg-primary" onclick="event.stopPropagation(); window.openProductDetailsSafe('${safeData}')">${isJob ? 'View &amp; apply' : 'View details'}</button>
