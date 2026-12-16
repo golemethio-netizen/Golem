@@ -305,11 +305,6 @@ function wgCardHTML(p, savedItems, now) {
 
             <div class="wg-actions">
                 <button type="button" class="buy-btn wg-primary" onclick="event.stopPropagation(); window.openProductDetailsSafe('${safeData}')">${isJob ? 'View &amp; apply' : 'View details'}</button>
-                <div class="wg-contact">
-                    <a href="tel:+${cleanPhone}" class="wg-c call" aria-label="Call seller" onclick="event.stopPropagation()"><i class="fas fa-phone"></i></a>
-                    <a href="https://wa.me/${cleanPhone}?text=${encodeURIComponent('Interested in ' + p.name + ' on WanaGebya')}" target="_blank" rel="noopener" class="wg-c wa" aria-label="Chat on WhatsApp" onclick="event.stopPropagation()"><i class="fab fa-whatsapp"></i></a>
-                    <a href="https://t.me/${escapeHtml(tgUser) || '+' + cleanPhone}" target="_blank" rel="noopener" class="wg-c tg" aria-label="Message on Telegram" onclick="event.stopPropagation()"><i class="fab fa-telegram-plane"></i></a>
-                </div>
             </div>
         </div>
     </div>`;
