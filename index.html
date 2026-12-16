@@ -1052,7 +1052,10 @@
         .wg-loc em { font-style:normal; min-width:0; overflow:hidden; text-overflow:ellipsis; }
         .wg-trust { display:inline-flex; align-items:center; gap:4px; flex:none; font-size:11.5px; font-weight:600; color:#6B7280; }
         .wg-trust.ok { color:#15803D; }
-        .wg-chips { display:flex; gap:6px; overflow:hidden; }
+        .wg-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:24px; min-width:0; }
+        .wg-time { display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:#6B7280; white-space:nowrap; flex:none; }
+        .wg-time i { font-size:10.5px; }
+        .wg-foot .wg-chip { margin-left:auto; max-width:62%; }
         .wg-chip { background:#F3F4F6; color:#374151; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
         .wg-cat { display:none !important; } /* category line removed from cards */
         .wg-contact { display:none !important; } /* contact buttons live in the product view only */
@@ -1924,7 +1927,7 @@
     <script src="js/install-app.js" defer></script>
     <script src="js/login-options.js"></script>
     <script src="js/telegram-login.js"></script>
-    <script src="script.js?v=20261216b"></script>
+    <script src="script.js?v=20261216c"></script>
     <script>
         (function () {
             var o = window.WANA_LOGIN || {};
