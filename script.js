@@ -312,7 +312,7 @@ function wgCardHTML(p, savedItems, now) {
     <div class="wg-card wg-t-${isJob ? 'job' : isSvc ? 'svc' : 'item'} ${isSold ? 'is-sold' : ''}" data-id="${escapeHtml(String(p.id))}" onclick="window.openProductDetailsSafe('${safeData}')">
         <div class="wg-media">
             <i class="fas ${phIcon} wg-ph" aria-hidden="true"></i>
-            ${showPhoto ? `<img class="wg-bg" src="${escapeHtml(p.image)}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="wg-img" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="400" height="300" onerror="this.parentNode.classList.add('no-img')">` : ''}
+            ${showPhoto ? `<img class="wg-bg" style="position:absolute;inset:-14%;width:128%;height:128%;object-fit:cover;filter:blur(16px) brightness(.82) saturate(1.1);pointer-events:none" src="${escapeHtml(p.image)}" alt="" aria-hidden="true" loading="lazy" decoding="async"><img class="wg-img" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" width="400" height="300" onerror="this.parentNode.classList.add('no-img')">` : ''}
             ${badges.length ? `<div class="wg-badges">${badges.slice(0, 2).join('')}</div>` : ''}
             <button type="button" aria-label="Save item" class="wishlist-btn wg-save ${isSaved ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleWishlist('${p.id}', this)">
                 <i class="fas fa-shopping-cart"></i>
