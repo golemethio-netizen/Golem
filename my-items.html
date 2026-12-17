@@ -899,10 +899,10 @@
             grid.innerHTML = '';
             editPhotoItems.forEach((item, idx) => {
                 const wrap = document.createElement('div');
-                wrap.style.cssText = 'position:relative; border-radius:10px; overflow:hidden; border:1px solid #eee; aspect-ratio:1/1;';
+                wrap.style.cssText = 'position:relative; border-radius:10px; overflow:hidden; border:1px solid #eee; aspect-ratio:1/1; background:#f3f4f6;';
 
                 const img = document.createElement('img');
-                img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block;';
+                img.style.cssText = 'width:100%; height:100%; object-fit:contain; display:block;';
                 if (item.type === 'existing') {
                     img.src = item.url;
                 } else {
@@ -927,6 +927,25 @@
                     renderEditPhotoGrid();
                 };
                 wrap.appendChild(removeBtn);
+
+                // Crop so the item fits the frame (works for new and already-uploaded photos)
+                const cropBtn = document.createElement('button');
+                cropBtn.type = 'button';
+                cropBtn.innerHTML = '<i class="fas fa-crop"></i> Crop';
+                cropBtn.setAttribute('aria-label', 'Crop photo');
+                cropBtn.style.cssText = 'position:absolute; left:4px; bottom:4px; background:rgba(10,41,26,.92); color:#fff; border:0; border-radius:14px; padding:5px 10px; font-size:11px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:5px;';
+                cropBtn.onclick = async () => {
+                    if (!window.WanaCrop) { alert('Crop tool is still loading. Please try again.'); return; }
+                    try {
+                        const cropped = await window.WanaCrop.open(item.type === 'existing' ? item.url : item.file);
+                        if (cropped) {
+                            // an already-uploaded photo already carries the watermark: do not add it twice
+                            editPhotoItems[idx] = { type: 'new', file: cropped, watermarked: item.type === 'existing' };
+                            renderEditPhotoGrid();
+                        }
+                    } catch (err) { alert(window.WanaCrop.messages.fail); }
+                };
+                wrap.appendChild(cropBtn);
 
                 grid.appendChild(wrap);
             });
@@ -1262,7 +1281,7 @@ document.getElementById('editDesc').value = descOnly;
                         finalUrls.push(item.url);
                     } else {
                         btn.innerText = `Adding watermark (${photoIdx}/${editPhotoItems.length})...`;
-                        const watermarkedBlob = await applyWatermark(item.file);
+                        const watermarkedBlob = item.watermarked ? item.file : await applyWatermark(item.file);
                         const file = new File([watermarkedBlob], item.file.name, { type: 'image/jpeg' });
                         btn.innerText = `Uploading photo ${photoIdx}/${editPhotoItems.length}...`;
                         const fileName = `${user.id}/${Date.now()}-${photoIdx}.jpg`;
@@ -1427,6 +1446,7 @@ document.getElementById('editDesc').value = descOnly;
     })();
     </script>
 <script src="js/geez-input.js" defer></script>
+<script src="js/photo-crop.js" defer></script>
 </body>
 </html>
 
