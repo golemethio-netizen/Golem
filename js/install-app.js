@@ -37,7 +37,7 @@
     ".wgi-prog.out{opacity:0;transform:translateY(12px);transition:.4s}" +
     "@keyframes wgiUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}" +
     "@keyframes wgiSlide{0%{margin-left:-40%}100%{margin-left:100%}}" +
-    "@media (min-width:769px){.wgi-card,.wgi-prog{left:24px;right:auto;bottom:24px;width:380px}.wgi-pill{left:24px;bottom:24px}}" +
+    "@media (min-width:769px){.wgi-card,.wgi-prog{left:0;right:0;margin:0 auto;bottom:24px;width:380px}.wgi-pill{left:0;right:0;margin:0 auto;width:max-content;bottom:24px}}" +
     "@media (prefers-reduced-motion:reduce){.wgi-card,.wgi-prog,.wgi-bar i{animation:none}}";
   document.head.appendChild(css);
 
