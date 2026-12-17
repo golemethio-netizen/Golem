@@ -1041,6 +1041,8 @@
         .wg-badge.type { background:rgba(255,255,255,.95); color:#0A291A; text-transform:uppercase; letter-spacing:.04em; font-size:10.5px; }
         .wg-badge.sold { background:#1A1A1A; color:#fff; text-transform:uppercase; letter-spacing:.06em; }
         .wg-card .wg-save { top:10px; right:10px; width:34px; height:34px; }
+        .filter-btn .cat-name::first-letter, .subcat-filter-btn::first-letter { text-transform:uppercase; }
+        .wg-layout { max-width:1680px; margin-left:auto; margin-right:auto; }
         .wg-card .wg-save.active { background:#FFF4DC; }
         .wg-card .wg-save.active i { color:#B45309; }
         .wg-card.is-sold .wg-media img.wg-img { filter:grayscale(1); opacity:.6; }
@@ -1048,7 +1050,7 @@
         .wg-card.is-sold { opacity:.92; }
         .wg-body { display:flex; flex-direction:column; gap:6px; padding:12px 14px 14px; flex:1; min-width:0; }
         .wg-cat { font-size:11px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:#6B7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-        .wg-title { margin:0; font-size:.95rem; font-weight:600; line-height:1.35; color:#1A1A1A; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.7em; }
+        .wg-title { margin:0; font-size:.95rem; font-weight:600; line-height:1.35; color:#1A1A1A; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
         .wg-price { display:flex; align-items:baseline; gap:5px; flex-wrap:wrap; }
         .wg-price b { font-size:1.12rem; font-weight:800; color:var(--accent-700,#B45309); line-height:1.2; }
         .wg-price span { font-size:12px; color:#6B7280; }
@@ -1065,7 +1067,8 @@
         .wg-chip { background:#F3F4F6; color:#374151; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
         .wg-cat { display:none !important; } /* category line removed from cards */
         .wg-contact { display:none !important; } /* contact buttons live in the product view only */
-        .wg-actions { margin-top:auto; padding-top:8px; display:flex; flex-direction:column; gap:8px; }
+        .wg-meta { margin-top:auto; padding-top:6px; } /* title + price stay together on top; location, time and button align at the bottom of every card */
+        .wg-actions { margin-top:0; padding-top:4px; display:flex; flex-direction:column; gap:8px; }
         .wg-card .wg-primary { width:100%; min-height:42px; border:0; border-radius:10px; background:#F5A623; color:#1A1A1A; font-weight:700; font-size:13.5px; cursor:pointer; transition:background .15s ease; }
         .wg-card .wg-primary:hover { background:#E09400; }
         @media (max-width:768px) {
@@ -1933,7 +1936,7 @@
     <script src="js/install-app.js" defer></script>
     <script src="js/login-options.js"></script>
     <script src="js/telegram-login.js"></script>
-    <script src="script.js?v=20261217b"></script>
+    <script src="script.js?v=20261217c"></script>
     <script>
         (function () {
             var o = window.WANA_LOGIN || {};
