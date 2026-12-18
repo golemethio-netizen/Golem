@@ -694,18 +694,20 @@
         // ── Dynamic categories for edit modal ─────────────────────
         let _editCats = [];
 
+
+        function _wgAmNames(cats){ try{ if(!window.WanaAm) return; var m={}; (cats||[]).forEach(function(c){ if(c.amharic_name) m[c.name]=c.amharic_name; (c.subcategories||[]).forEach(function(s){ if(s.amharic_name) m[s.name]=s.amharic_name; }); }); WanaAm.add(m); }catch(e){} }
         async function loadEditCategories() {
             const sel = document.getElementById('editCategory');
             try {
                 const { data: cats, error } = await _supabase
                     .from('categories')
-                    .select('id, name, subcategories(id, name)')
+                    .select('id, name, amharic_name, subcategories(id, name, amharic_name)')
                     .order('sort_order', { ascending: true });
 
                 if (error || !cats || cats.length === 0) {
                     _injectDefaultEditCats(sel); return;
                 }
-                _editCats = cats;
+                _editCats = cats; _wgAmNames(cats);
                 sel.innerHTML = '';
                 cats.forEach(c => { sel.innerHTML += `<option value="${c.name}">${c.name}</option>`; });
                 sel.innerHTML += '<option value="Other">Other</option>';
@@ -1125,12 +1127,12 @@ document.getElementById('editDesc').value = descOnly;
                     const selOpt = (id, val) => {
                         if (!val) return;
                         const s = document.getElementById(id);
-                        for (let o of s.options) { if (o.value === val || o.text === val) { s.value = o.value; break; } }
+                        for (let o of s.options) { if (o.value === val || o.text === val || o.dataset.en === val) { s.value = o.value; break; } }
                     };
                     // Brand + Model
                     const brandEl = document.getElementById('editSpecBrand');
                     const brandVal = getSpec(item, 'brand');
-                    for (let o of brandEl.options) { if (o.text === brandVal) { brandEl.value = o.value; break; } }
+                    for (let o of brandEl.options) { if (o.value === brandVal || o.text === brandVal || o.dataset.en === brandVal) { brandEl.value = o.value; break; } }
                     document.getElementById('editSpecModel').value = getSpec(item, 'model') || '';
 
                     // Shared
@@ -1446,6 +1448,7 @@ document.getElementById('editDesc').value = descOnly;
     })();
     </script>
 <script src="js/geez-input.js" defer></script>
+<script src="js/am-i18n.js?v=20261218" defer></script>
 <script src="js/photo-crop.js" defer></script>
 </body>
 </html>

@@ -1936,7 +1936,7 @@
     <script src="js/install-app.js" defer></script>
     <script src="js/login-options.js"></script>
     <script src="js/telegram-login.js"></script>
-    <script src="script.js?v=20261217c"></script>
+    <script src="script.js?v=20261218"></script>
     <script>
         (function () {
             var o = window.WANA_LOGIN || {};
@@ -2383,6 +2383,7 @@
                 }
 
                 _catData = cats;
+                try { if (window.WanaAm) { var _am = {}; cats.forEach(function (c) { if (c.amharic_name) _am[c.name] = c.amharic_name; (c.subcategories || []).forEach(function (u) { if (u.amharic_name) _am[u.name] = u.amharic_name; }); }); WanaAm.add(_am); } } catch (e) {}
                 bar.querySelectorAll('.filter-btn-dynamic').forEach(b => b.remove());
 
                 cats.forEach(cat => {
@@ -2898,6 +2899,7 @@
 })();
 </script>
 <script src="js/geez-input.js" defer></script>
+<script src="js/am-i18n.js?v=20261218" defer></script>
 </body>
 </html>
 

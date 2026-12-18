@@ -338,6 +338,7 @@ function wgCardHTML(p, savedItems, now) {
 function renderProducts(products) {
     const grid = document.getElementById('productGrid');
     if (!grid) return;
+    window.__wgLastProducts = products;
 
     if (!products || products.length === 0) {
         grid.innerHTML = `<div style="text-align:center; grid-column:1/-1; padding:60px; color:#888;">No items found in this category.</div>`;
@@ -1982,7 +1983,7 @@ window.toggleLanguage = function() {
     if (langTextEl) langTextEl.innerText = isAmharic ? 'English' : 'አማርኛ';
 
     // Translate all [data-am] elements (legacy support)
-    document.querySelectorAll('[data-am]').forEach(el => {
+    document.querySelectorAll('[data-am]:not(option)').forEach(el => {
         const currentText = el.innerText.trim();
         const stored = el.getAttribute('data-am');
         el.innerText = stored;
@@ -2014,6 +2015,9 @@ window.toggleLanguage = function() {
     // Store preference
     localStorage.setItem('wg_lang', lang);
     document.documentElement.lang = isAmharic ? 'am' : 'en';
+
+    // Cards carry language-dependent text (posted time); redraw them in the new language
+    try { if (window.__wgLastProducts && window.__wgLastProducts.length) renderProducts(window.__wgLastProducts); } catch (e) {}
 };
 
 // Auto-apply saved language on page load
