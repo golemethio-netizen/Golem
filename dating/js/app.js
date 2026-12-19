@@ -3539,20 +3539,36 @@ function renderVerificationBox(profile, latestRequest){
 }
 
 // ---------- Platinum upgrade (manual payment + transaction number review) ----------
-// Where members send Platinum payments. Only methods with a complete, real number are shown:
-// a number that still contains "*" or "FILL IN" is hidden, so members are never sent to an
-// unusable account. Edit this list to add, change or remove a method.
-const PLATINUM_PAYMENT_METHODS = [
-  { icon: "🏦", method: "Commercial Bank of Ethiopia (CBE)", accountName: "Abebe", number: "1000******1212" /* put the FULL account number here */ },
-  { icon: "📱", method: "Telebirr", accountName: "Kebede", number: "09******90" },
-  { icon: "📱", method: "M-Pesa", accountName: "Aster", number: "070*******70" }
-];
+// Where members send Platinum payments. The accounts (CBE, Telebirr) are set by an admin in
+// Admin → Dating → Platinum → "Payment accounts" and stored in dating_payment_accounts.
+// Only accounts the admin switched on, with a complete real number, are shown to members.
+let PLATINUM_PAYMENT_METHODS = [];
+const PLATINUM_METHOD_ICONS = { cbe: "🏦", telebirr: "📱" };
+async function loadPlatinumPaymentMethods(){
+  try {
+    const { data, error } = await _supabase.from("dating_payment_accounts")
+      .select("method, label, account_name, account_number, is_active").eq("is_active", true).order("method");
+    if (error) throw error;
+    PLATINUM_PAYMENT_METHODS = (data || []).map(r => ({
+      key: r.method, icon: PLATINUM_METHOD_ICONS[r.method] || "💳", method: r.label,
+      accountName: r.account_name, number: r.account_number
+    }));
+  } catch (e) {
+    console.error("Payment accounts unavailable:", e);
+    PLATINUM_PAYMENT_METHODS = [];
+  }
+  return PLATINUM_PAYMENT_METHODS;
+}
 function platinumPaymentMethodsReady(){
   // A number is shown only if it is a complete phone / account number (digits, optional leading +, spaces or dashes).
-  // Anything masked or unfinished (e.g. "1000******1212", "094++++7532") stays hidden.
   const looksComplete = (v) => /^\+?[0-9][0-9 \-]{6,}$/.test(String(v || "").trim());
   return PLATINUM_PAYMENT_METHODS.filter(m => m.accountName && looksComplete(m.number));
 }
+function copyPlatinumNumber(btn, number){
+  const done = () => { const t = btn.textContent; btn.textContent = "Copied ✓"; setTimeout(() => { btn.textContent = t; }, 1500); };
+  try { navigator.clipboard.writeText(String(number).replace(/[\s-]/g, "")).then(done, done); } catch (e) { done(); }
+}
+window.copyPlatinumNumber = copyPlatinumNumber;
 
 const PLATINUM_PLANS = {
   weekly:  { label: "Weekly",  price: 100, unit: "/ week" },
@@ -3655,9 +3671,11 @@ async function _sendPlatinumGiftInner(giftId,recipientId,recipientName){
 window.openGiftCenter=openGiftCenter;
 window.sendPlatinumGift=sendPlatinumGift;
 
-function choosePlatinumPlan(planKey){
+async function choosePlatinumPlan(planKey){
   const plan = PLATINUM_PLANS[planKey];
   const root = document.getElementById("modalRoot");
+  root.innerHTML = `<div class="modal-backdrop"><div class="modal" style="max-width:420px;"><div class="body"><p style="text-align:center;color:#888;padding:24px 0;">Loading payment details…</p></div></div></div>`;
+  await loadPlatinumPaymentMethods();
   // Safety: never show members placeholder bank details. Until the real
   // account is filled in above, tell them payment isn't open yet.
   const payMethods = platinumPaymentMethodsReady();
@@ -3686,12 +3704,17 @@ function choosePlatinumPlan(planKey){
               <div style="padding:8px 0;border-top:1px solid #e2e8f0;">
                 <div style="font-weight:700;">${m.icon} ${esc(m.method)}</div>
                 <div>👤 Account name: <strong>${esc(m.accountName)}</strong></div>
-                <div>🔢 Number: <strong style="letter-spacing:.3px;user-select:all;">${esc(m.number)}</strong></div>
+                <div>🔢 ${m.key === "telebirr" ? "Phone number" : "Account number"}: <strong style="letter-spacing:.3px;user-select:all;">${esc(m.number)}</strong>
+                  <button type="button" onclick="copyPlatinumNumber(this, this.dataset.n)" data-n="${esc(m.number)}" style="margin-left:6px;font-size:.72rem;padding:2px 8px;border:1px solid #cbd5e1;background:#fff;border-radius:6px;cursor:pointer;">Copy</button></div>
               </div>`).join("")}
             <div style="margin-top:8px;padding:9px 10px;background:#fff4e5;border:1px solid #f5c37a;border-radius:8px;color:#8a4b00;font-size:.85rem;">
               ⚠️ <strong>Warning:</strong> pay only to the account${payMethods.length > 1 ? "s" : ""} shown here. Do not send money to any other number or account, even if someone claims to be from WanaGebya.
             </div>
             <div style="margin-top:8px;color:#666;">After sending, attach your receipt below, or enter the transaction reference number (either one is enough). We'll review and activate your plan — this isn't instant.</div>
+          </div>
+          <div style="font-size:.8rem;font-weight:600;color:#333;margin-bottom:6px;">I paid through:</div>
+          <div id="platinumMethodPick" style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;font-size:.9rem;">
+            ${payMethods.map((m, i) => `<label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="radio" name="platinumMethod" value="${esc(m.key)}" ${i === 0 ? "checked" : ""}> ${m.icon} ${esc(m.key === "cbe" ? "CBE" : m.method)}</label>`).join("")}
           </div>
           <input type="text" id="platinumTxnNumber" placeholder="Transaction number / reference (optional if you attach a receipt)" maxlength="100" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-family:inherit;margin-bottom:14px;">
           <label style="display:block;font-size:.8rem;font-weight:600;color:#333;margin-bottom:6px;">Attach payment receipt or screenshot (or enter the transaction number above)</label>
@@ -3746,7 +3769,8 @@ async function submitPlatinumRequest(planKey, amount){
     plan: planKey,
     amount_birr: amount,
     transaction_number: transactionNumber || null,
-    receipt_url: receiptPath
+    receipt_url: receiptPath,
+    payment_method: (document.querySelector('input[name="platinumMethod"]:checked') || {}).value || null
   });
   if (error){
     msg.innerHTML = `<div class="msg error">${esc(error.message)}</div>`;
