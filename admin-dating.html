@@ -526,6 +526,37 @@
             <section id="platinumSection" style="display:none; background:white; padding:28px; border-radius:12px; box-shadow:0 4px 6px rgba(0,0,0,0.05);">
                 <h3 style="margin:0 0 6px;"><i class="fas fa-gem" style="color:#B8860B;"></i> Dating — Platinum Requests</h3>
                 <p style="color:#888; font-size:0.85rem; margin:0 0 20px;">Members who paid by bank transfer / Telebirr and submitted a transaction number. Verify the transaction against your real account before approving — approving immediately activates their plan.</p>
+                <div id="paymentAccountsCard" style="border:1px solid #fce3b4; background:#fffdf7; border-radius:12px; padding:18px; margin-bottom:22px;">
+                    <h4 style="margin:0 0 4px; font-size:0.95rem;"><i class="fas fa-building-columns" style="color:#B8860B;"></i> Payment accounts</h4>
+                    <p style="color:#888; font-size:0.8rem; margin:0 0 14px;">Where members send Platinum payments. Switch an account on to show it to members. Accounts that are off, or incomplete, are never shown.</p>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:14px;">
+                        <div class="pay-acct" data-method="cbe" style="background:#fff; border:1px solid #eee; border-radius:10px; padding:14px;">
+                            <div style="font-weight:700; margin-bottom:8px;">🏦 Commercial Bank of Ethiopia (CBE)</div>
+                            <label style="font-size:0.75rem; color:#555;">Account name</label>
+                            <input type="text" class="pay-name" maxlength="80" placeholder="Name exactly as on the account" style="width:100%; padding:9px 10px; border:1px solid #ddd; border-radius:6px; margin:3px 0 9px; font-size:0.85rem;">
+                            <label style="font-size:0.75rem; color:#555;">Account number</label>
+                            <input type="text" class="pay-number" inputmode="numeric" maxlength="24" placeholder="e.g. 1000123456789" style="width:100%; padding:9px 10px; border:1px solid #ddd; border-radius:6px; margin:3px 0 9px; font-size:0.85rem;">
+                            <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; cursor:pointer;"><input type="checkbox" class="pay-active"> Show to members (active)</label>
+                            <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">
+                                <button type="button" onclick="savePaymentAccount('cbe')" style="padding:7px 14px; border:none; background:#B8860B; color:#fff; border-radius:6px; cursor:pointer; font-size:0.8rem;">Save</button>
+                                <span class="pay-status" style="font-size:0.75rem; color:#888;"></span>
+                            </div>
+                        </div>
+                        <div class="pay-acct" data-method="telebirr" style="background:#fff; border:1px solid #eee; border-radius:10px; padding:14px;">
+                            <div style="font-weight:700; margin-bottom:8px;">📱 Telebirr</div>
+                            <label style="font-size:0.75rem; color:#555;">Account name</label>
+                            <input type="text" class="pay-name" maxlength="80" placeholder="Name registered on Telebirr" style="width:100%; padding:9px 10px; border:1px solid #ddd; border-radius:6px; margin:3px 0 9px; font-size:0.85rem;">
+                            <label style="font-size:0.75rem; color:#555;">Telebirr phone number</label>
+                            <input type="text" class="pay-number" inputmode="tel" maxlength="24" placeholder="e.g. 0912345678" style="width:100%; padding:9px 10px; border:1px solid #ddd; border-radius:6px; margin:3px 0 9px; font-size:0.85rem;">
+                            <label style="display:flex; align-items:center; gap:8px; font-size:0.82rem; cursor:pointer;"><input type="checkbox" class="pay-active"> Show to members (active)</label>
+                            <div style="display:flex; align-items:center; gap:10px; margin-top:10px;">
+                                <button type="button" onclick="savePaymentAccount('telebirr')" style="padding:7px 14px; border:none; background:#B8860B; color:#fff; border-radius:6px; cursor:pointer; font-size:0.8rem;">Save</button>
+                                <span class="pay-status" style="font-size:0.75rem; color:#888;"></span>
+                            </div>
+                        </div>
+                    </div>
+                    <p id="payAcctNote" style="font-size:0.75rem; color:#b42318; margin:10px 0 0;"></p>
+                </div>
                 <div style="display:flex; gap:10px; margin-bottom:18px;">
                     <select id="platinumFilterStatus" onchange="loadPlatinumRequests()" style="padding:8px 12px; border-radius:6px; border:1px solid #ddd; font-size:0.85rem;">
                         <option value="pending">Pending</option>
@@ -656,7 +687,7 @@
             if (tab === 'postReports') loadPostReports();
             if (tab === 'verification') loadVerificationRequests();
             if (tab === 'photos') loadPhotoReviews();
-            if (tab === 'platinum') loadPlatinumRequests();
+            if (tab === 'platinum') { loadPlatinumRequests(); loadPaymentAccounts(); }
             if (tab === 'dateplans') loadAdminDatePlans();
             if (tab === 'audit') loadAdminAudit();
         }
@@ -678,7 +709,7 @@
             else if (tab === 'postReports') loadPostReports();
             else if (tab === 'verification') loadVerificationRequests();
             else if (tab === 'photos') loadPhotoReviews();
-            else if (tab === 'platinum') loadPlatinumRequests();
+            else if (tab === 'platinum') { loadPlatinumRequests(); loadPaymentAccounts(); }
             else if (tab === 'dateplans') loadAdminDatePlans(true);
             else if (tab === 'audit') loadAdminAudit(true);
             refreshDatingBadges();
@@ -1267,6 +1298,57 @@
             resolveVerification(requestId, 'rejected', note.trim() || null);
         }
 
+        // ---------- PAYMENT ACCOUNTS (CBE / Telebirr) ----------
+        const PAY_NUMBER_RE = /^\+?[0-9][0-9 \-]{6,}$/;
+        async function loadPaymentAccounts() {
+            const note = document.getElementById('payAcctNote');
+            note.textContent = '';
+            const { data, error } = await _supabase.from('dating_payment_accounts').select('*');
+            if (error) {
+                note.textContent = 'Could not load payment accounts: ' + error.message +
+                    (/does not exist|relation|schema cache/i.test(error.message) ? ' — run dating-migration-v52-payment-accounts.sql in Supabase first.' : '');
+                return;
+            }
+            (data || []).forEach(r => {
+                const box = document.querySelector('.pay-acct[data-method="' + r.method + '"]');
+                if (!box) return;
+                box.querySelector('.pay-name').value = r.account_name || '';
+                box.querySelector('.pay-number').value = r.account_number || '';
+                box.querySelector('.pay-active').checked = !!r.is_active;
+                box.querySelector('.pay-status').textContent = r.is_active ? '● Live — members can see it' : '○ Hidden from members';
+                box.querySelector('.pay-status').style.color = r.is_active ? '#16a34a' : '#888';
+            });
+        }
+
+        async function savePaymentAccount(method) {
+            const box = document.querySelector('.pay-acct[data-method="' + method + '"]');
+            const label = method === 'cbe' ? 'Commercial Bank of Ethiopia (CBE)' : 'Telebirr';
+            const name = box.querySelector('.pay-name').value.trim();
+            const number = box.querySelector('.pay-number').value.trim();
+            const active = box.querySelector('.pay-active').checked;
+            const status = box.querySelector('.pay-status');
+            const fail = (m) => { status.textContent = m; status.style.color = '#b42318'; };
+            if (active && name.length < 2) return fail('Enter the account name first.');
+            if (active && !PAY_NUMBER_RE.test(number)) return fail('Enter a full number (digits only, at least 7).');
+            if (number && !PAY_NUMBER_RE.test(number)) return fail('Number must be digits only (spaces, dashes or a leading + are fine).');
+            if (active && method === 'telebirr' && !/^(\+?251|0)?[79][0-9]{8}$/.test(number.replace(/[ \-]/g, ''))) {
+                if (!confirm('This does not look like an Ethiopian mobile number (e.g. 0912345678). Save and show it anyway?')) return;
+            }
+            if (active && !confirm('Show this ' + (method === 'cbe' ? 'CBE account' : 'Telebirr number') + ' to members?\n\n' + name + '\n' + number + '\n\nMembers will send real money here, so check every digit.')) return;
+            status.textContent = 'Saving…'; status.style.color = '#888';
+            const { error } = await _supabase.from('dating_payment_accounts').upsert(
+                { method: method, label: label, account_name: name, account_number: number, is_active: active },
+                { onConflict: 'method' });
+            if (error) {
+                fail('Failed: ' + error.message);
+                return;
+            }
+            logAction('Payment account ' + (active ? 'set live' : 'saved (hidden)'), method + ' · ' + name + ' · …' + number.replace(/\D/g, '').slice(-4));
+            await loadPaymentAccounts();
+            status.textContent = (active ? '✓ Saved — live for members' : '✓ Saved (hidden from members)');
+            status.style.color = '#16a34a';
+        }
+
         // ---------- PLATINUM REQUESTS ----------
         async function loadPlatinumRequests() {
             const container = document.getElementById('platinumRequestsList');
@@ -1319,7 +1401,7 @@
                             <span style="color:${statusColor}; font-size:0.72rem; font-weight:700; text-transform:uppercase;">${escapeHtml(r.status)}</span>
                         </div>
                         <div style="margin:10px 0; background:#fffbee; border:1px solid #fce3b4; border-radius:8px; padding:10px 12px; font-size:0.82rem;">
-                            <div><strong>${escapeHtml(planLabel[r.plan] || r.plan)}</strong> plan · ${r.amount_birr} Birr</div>
+                            <div><strong>${escapeHtml(planLabel[r.plan] || r.plan)}</strong> plan · ${r.amount_birr} Birr${r.payment_method ? ' · paid via <strong>' + (r.payment_method === 'cbe' ? 'CBE' : 'Telebirr') + '</strong>' : ''}</div>
                             <div style="margin-top:4px;">Transaction #: ${r.transaction_number ? `<code style="background:#fff;padding:2px 6px;border-radius:4px;">${escapeHtml(r.transaction_number)}</code>` : `<em style="color:#8A6D1F;">not provided — verify using the attached receipt</em>`}</div>
                             ${r.receipt_url ? (receiptUrl
                                 ? (/\.pdf($|\?)/i.test(r.receipt_url)
